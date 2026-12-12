@@ -1,6 +1,12 @@
 name: Генерация аудио Piper
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/**'
+      - 'english_daily_generator/audio.py'
+      - '.github/workflows/generate-audio.yml'
   workflow_dispatch:
 
 permissions:
