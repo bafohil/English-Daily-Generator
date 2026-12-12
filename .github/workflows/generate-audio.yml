@@ -48,7 +48,7 @@ jobs:
             https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/denis/medium/MODEL_CARD \
             --output models/MODEL_CARD_ru_RU-denis-medium
           echo "Downloaded Piper model files and their individual MODEL_CARD files:"
-          find models -maxdepth 2 -type f -printf '%P\\n' | sort
+          find models -maxdepth 2 -type f -printf '%P\n' | sort
 
       - name: Проверить JSON урока
         run: python -m english_daily_generator.validator lessons/lesson_001_A.json
@@ -61,9 +61,7 @@ jobs:
 
       - name: Создать описание и синхронизированные субтитры
         run: |
-          python -m english_daily_generator.metadata lessons/lesson_001_A.json \\
-            --audio-manifest output/lesson_001_A/audio_manifest.json \\
-            --output-dir output/lesson_001_A
+          python -m english_daily_generator.metadata lessons/lesson_001_A.json --audio-manifest output/lesson_001_A/audio_manifest.json --output-dir output/lesson_001_A
 
       - name: Сохранить аудио, манифест и материалы урока как артефакт GitHub Actions
         uses: actions/upload-artifact@v4
