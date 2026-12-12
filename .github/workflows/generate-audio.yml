@@ -13,6 +13,7 @@ on:
     paths:
       - 'lessons/**'
       - 'english_daily_generator/audio.py'
+      - 'english_daily_generator/metadata.py'
       - '.github/workflows/generate-audio.yml'
   workflow_dispatch:
 
