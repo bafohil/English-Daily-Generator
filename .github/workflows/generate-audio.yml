@@ -1,0 +1,52 @@
+name: Генерация аудио Piper
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/**'
+      - 'english_daily_generator/audio.py'
+      - '.github/workflows/generate-audio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-audio:
+    name: Озвучить эталонный урок A
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+
+      - name: Настроить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Установить Piper TTS
+        run: python -m pip install --upgrade pip piper-tts==1.9.0
+
+      - name: Скачать английскую и русскую модели Piper
+        run: |
+          mkdir -p models
+          python -m piper_tts.download_voices en_US-kristin-medium ru_RU-denis-medium --data-dir models
+
+      - name: Проверить JSON урока
+        run: python -m english_daily_generator.validator lessons/lesson_001_A.json
+
+      - name: Создать аудиофрагменты и измерить длительность
+        run: |
+          python -m english_daily_generator.audio lessons/lesson_001_A.json \
+            --models-dir models \
+            --output-dir output/lesson_001_A
+
+      - name: Сохранить аудио и манифест как артефакт GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: lesson-001-A-piper-audio
+          path: output/lesson_001_A/
+          if-no-files-found: error
+          retention-days: 7

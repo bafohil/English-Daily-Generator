@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import types
+import unittest
+import wave
+from pathlib import Path
+from unittest.mock import patch
+
+from english_daily_generator.audio import generate_audio
+
+
+class FakeVoice:
+    def synthesize_wav(self, text, wav_file):
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(22050)
+        wav_file.writeframes(b"\x00\x00" * 22050)
+
+
+class AudioGenerationTests(unittest.TestCase):
+    def test_generates_scene_wavs_manifest_and_license_copies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            models = root / "models"
+            output = root / "output"
+            lesson_path = root / "lesson.json"
+            lesson_path.write_text(json.dumps({
+                "lesson_id": 1,
+                "title": "The Letter A",
+                "scenes": [
+                    {"name": "intro", "english": "Hello!", "russian": "Привет!"},
+                    {"name": "apple", "english": "Apple!", "russian": "Яблоко!"},
+                ],
+            }), encoding="utf-8")
+
+            model_paths = [
+                (models / "en/en_US/kristin/medium", "en_US-kristin-medium",
+                 "License: public domain\nTraining: trained from scratch"),
+                (models / "ru/ru_RU/denis/medium", "ru_RU-denis-medium",
+                 "License: CC0\nTraining: finetuned from the rdh base model"),
+            ]
+            for folder, name, card in model_paths:
+                folder.mkdir(parents=True)
+                (folder / f"{name}.onnx").write_bytes(b"model")
+                (folder / f"{name}.onnx.json").write_text("{}", encoding="utf-8")
+                (folder / "MODEL_CARD").write_text(card, encoding="utf-8")
+
+            fake_module = types.SimpleNamespace(PiperVoice=types.SimpleNamespace(
+                load=lambda _path: FakeVoice()
+            ))
+            with patch.dict(sys.modules, {"piper_tts": fake_module}):
+                manifest_path = generate_audio(lesson_path, models, output)
+
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["scenes"]), 2)
+            self.assertEqual(manifest["scenes"][0]["audio"]["en"]["duration_seconds"], 1.0)
+            self.assertEqual(manifest["scenes"][0]["audio"]["ru"]["duration_seconds"], 1.0)
+            self.assertTrue((output / "audio/scene_01_intro_en.wav").is_file())
+            self.assertTrue((output / "audio/scene_02_apple_ru.wav").is_file())
+            self.assertTrue((output / "licenses/MODEL_CARD_en_US-kristin-medium.txt").is_file())
+            self.assertTrue((output / "licenses/MODEL_CARD_ru_RU-denis-medium.txt").is_file())
+
+    def test_rejects_unverified_model_card(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            models = root / "models"
+            folder = models / "en/en_US/kristin/medium"
+            folder.mkdir(parents=True)
+            (folder / "en_US-kristin-medium.onnx").write_bytes(b"model")
+            (folder / "en_US-kristin-medium.onnx.json").write_text("{}", encoding="utf-8")
+            (folder / "MODEL_CARD").write_text("License: unknown", encoding="utf-8")
+            lesson = root / "lesson.json"
+            lesson.write_text(json.dumps({"scenes": [{"english": "Hi", "russian": "Привет"}]}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                generate_audio(lesson, models, root / "output")
+
+
+if __name__ == "__main__":
+    unittest.main()
