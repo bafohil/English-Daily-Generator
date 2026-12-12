@@ -6,6 +6,7 @@ on:
     paths:
       - 'lessons/**'
       - 'english_daily_generator/audio.py'
+      - 'english_daily_generator/metadata.py'
       - '.github/workflows/generate-audio.yml'
   pull_request:
     branches: [main]
@@ -57,7 +58,13 @@ jobs:
             --models-dir models \
             --output-dir output/lesson_001_A
 
-      - name: Сохранить аудио и манифест как артефакт GitHub Actions
+      - name: Создать описание и синхронизированные субтитры
+        run: |
+          python -m english_daily_generator.metadata lessons/lesson_001_A.json \\
+            --audio-manifest output/lesson_001_A/audio_manifest.json \\
+            --output-dir output/lesson_001_A
+
+      - name: Сохранить аудио, манифест и материалы урока как артефакт GitHub Actions
         uses: actions/upload-artifact@v4
         with:
           name: lesson-001-A-piper-audio
