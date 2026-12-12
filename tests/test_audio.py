@@ -9,7 +9,7 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from english_daily_generator.audio import generate_audio
+from english_daily_generator.audio import _find_model, generate_audio
 
 
 class FakeVoice:
@@ -62,6 +62,21 @@ class AudioGenerationTests(unittest.TestCase):
             self.assertTrue((output / "audio/scene_02_apple_ru.wav").is_file())
             self.assertTrue((output / "licenses/MODEL_CARD_en_US-kristin-medium.txt").is_file())
             self.assertTrue((output / "licenses/MODEL_CARD_ru_RU-denis-medium.txt").is_file())
+
+
+    def test_finds_model_card_downloaded_separately_by_workflow(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            models = Path(temporary)
+            model_name = "en_US-kristin-medium"
+            (models / f"{model_name}.onnx").write_bytes(b"model")
+            (models / f"{model_name}.onnx.json").write_text("{}", encoding="utf-8")
+            card = models / f"MODEL_CARD_{model_name}"
+            card.write_text("License: public domain\\nTraining: trained from scratch", encoding="utf-8")
+
+            model_path, card_path = _find_model(models, model_name)
+
+            self.assertEqual(model_path, models / f"{model_name}.onnx")
+            self.assertEqual(card_path, card)
 
     def test_rejects_unverified_model_card(self):
         with tempfile.TemporaryDirectory() as temporary:
