@@ -66,6 +66,8 @@ def _scene_durations(lesson: dict[str, Any], total_seconds: float | None = None)
 
 def _manifest_audio(lesson: dict[str, Any], audio_manifest: dict[str, Any]) -> list[dict[str, int]]:
     """Проверить манифест и вернуть фактические длительности en/ru для каждой сцены."""
+    if not isinstance(audio_manifest, dict):
+        raise ValueError("Корень audio_manifest.json должен быть JSON-объектом.")
     manifest_scenes = audio_manifest.get("scenes")
     lesson_scenes = lesson["scenes"]
     if not isinstance(manifest_scenes, list) or len(manifest_scenes) != len(lesson_scenes):
@@ -92,11 +94,15 @@ def _manifest_audio(lesson: dict[str, Any], audio_manifest: dict[str, Any]) -> l
                 raise ValueError(f"Некорректная длительность {language} для сцены {index}.")
             if not math.isfinite(duration) or duration <= 0:
                 raise ValueError(f"Длительность {language} для сцены {index} должна быть положительной.")
-            if item.get("text", "").strip() != scene[lesson_field].strip():
+            manifest_text = item.get("text")
+            if not isinstance(manifest_text, str) or manifest_text.strip() != scene[lesson_field].strip():
                 raise ValueError(
                     f"Текст дорожки {language} в сцене {index} не совпадает с текущим JSON урока."
                 )
-            durations[language] = round(duration * 1000)
+            duration_ms = round(duration * 1000)
+            if duration_ms <= 0:
+                raise ValueError(f"Длительность {language} для сцены {index} меньше 1 мс.")
+            durations[language] = duration_ms
         result.append(durations)
     return result
 
@@ -111,6 +117,8 @@ def _manifest_scene_slots(
     target_seconds = (
         (video["min"] + video["max"]) / 2 if total_seconds is None else total_seconds
     )
+    if isinstance(target_seconds, bool) or not isinstance(target_seconds, (int, float)):
+        raise ValueError("Общая длительность должна быть числом.")
     if not math.isfinite(target_seconds) or target_seconds <= 0:
         raise ValueError("Общая длительность должна быть положительной.")
 
@@ -120,7 +128,7 @@ def _manifest_scene_slots(
     # полную паузу после обеих реплик и минимум две секунды на показ ответа.
     minimums = [3000, 2500, 2500, 2500, 3000, 3000, quiz_delay_ms + 2000, 3000]
     speech = [
-        item["en"] + item["ru"] + (quiz_delay_ms if index == 6 else 0)
+        item["en"] + item["ru"] + (quiz_delay_ms if lesson["scenes"][index]["name"] == "quiz" else 0)
         for index, item in enumerate(audio_durations)
     ]
     base = [max(minimum, spoken) for minimum, spoken in zip(minimums, speech)]
