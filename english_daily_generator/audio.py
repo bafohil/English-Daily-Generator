@@ -68,6 +68,12 @@ def generate_audio(
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("В JSON урока отсутствует непустой список scenes.")
 
+    # Сначала проверяем все MODEL_CARD. При неподходящей лицензии не загружаем движок и не синтезируем речь.
+    verified_models: dict[str, tuple[Path, str]] = {}
+    for language, settings in VOICE_CONFIG.items():
+        model_path, card_path = _find_model(models_dir, settings["model"])
+        verified_models[language] = (model_path, _check_model_card(card_path, language))
+
     # Импорт выполняется только при запуске генерации, чтобы обычные тесты не требовали Piper.
     try:
         from piper_tts import PiperVoice
@@ -85,8 +91,7 @@ def generate_audio(
     voices: dict[str, Any] = {}
     model_metadata: dict[str, dict[str, str]] = {}
     for language, settings in VOICE_CONFIG.items():
-        model_path, card_path = _find_model(models_dir, settings["model"])
-        card = _check_model_card(card_path, language)
+        model_path, card = verified_models[language]
         voices[language] = PiperVoice.load(str(model_path))
         (licenses_dir / f"MODEL_CARD_{settings['model']}.txt").write_text(
             card, encoding="utf-8"
