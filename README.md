@@ -66,6 +66,20 @@ python -m english_daily_generator.validator lessons/lesson_001_A.json
 python -m english_daily_generator.validator lessons/lesson_001_A.json --resources-dir path/to/images
 ```
 
+Создать описание YouTube и черновые субтитры:
+
+```bash
+python -m english_daily_generator.metadata lessons/lesson_001_A.json
+```
+
+По умолчанию файлы появятся в `output/lesson_001_A/`. Можно указать другой каталог:
+
+```bash
+python -m english_daily_generator.metadata lessons/lesson_001_A.json --output-dir output/test
+```
+
+SRT содержит английский и русский текст. Тайминг пока расчётный, по длительности текста и целевому диапазону урока. После генерации Piper TTS он должен быть пересчитан по фактической длительности аудиофрагментов.
+
 Запустить тесты:
 
 ```bash
