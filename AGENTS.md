@@ -9,8 +9,8 @@
 2. `TECHNICAL_PLAN.md`
 3. `ROADMAP.md`
 4. `CHANGELOG.md`
-5. `docs/LESSON_A_REFERENCE.md)
-6. `docs/PIPELINE.md)
+5. `docs/LESSON_A_REFERENCE.md`
+6. `docs/PIPELINE.md`
 7. `lessons/lesson_001_A.json`
 
 Если какой-либо файл отсутствует, не выдумывай его содержимое. Укажи это и предложи восстановить документ.
