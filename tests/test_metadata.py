@@ -68,7 +68,7 @@ class MetadataTests(unittest.TestCase):
             description, subtitles = generate_metadata(LESSON_PATH, Path(temp_dir) / "lesson")
             self.assertTrue(description.is_file())
             self.assertTrue(subtitles.is_file())
-            self.assertIn("The Letter A", description.read_text(encoding="utf-8"))
+            self.assertIn(self.lesson["youtube"]["title"], description.read_text(encoding="utf-8"))
             self.assertIn("Apple!", subtitles.read_text(encoding="utf-8"))
 
     @staticmethod
