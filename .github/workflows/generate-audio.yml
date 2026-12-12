@@ -33,6 +33,14 @@ jobs:
         run: |
           mkdir -p models
           python -m piper_tts.download_voices en_US-kristin-medium ru_RU-denis-medium --data-dir models
+          curl --fail --silent --show-error --location \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/MODEL_CARD \
+            --output models/MODEL_CARD_en_US-kristin-medium
+          curl --fail --silent --show-error --location \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/denis/medium/MODEL_CARD \
+            --output models/MODEL_CARD_ru_RU-denis-medium
+          echo "Downloaded Piper model files and their individual MODEL_CARD files:"
+          find models -maxdepth 2 -type f -printf '%P\\n' | sort
 
       - name: Проверить JSON урока
         run: python -m english_daily_generator.validator lessons/lesson_001_A.json
