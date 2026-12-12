@@ -10,7 +10,7 @@
 - В AGENTS.md закреплено обязательное чтение docs/PROJECT_STATE.md, сверка GitHub перед началом, запрет полагаться на историю чата, а также обязательное обновление PROJECT_STATE.md и CHANGELOG.md каждым агентом в каждом PR.
 - README.md, TECHNICAL_PLAN.md, ROADMAP.md и docs/PIPELINE.md синхронизированы с подтверждённым фактическим статусом Piper и правилом GitHub-only для владельца.
 - Создан docs/PROJECT_STATE.md с подтверждённым merge commit PR №6, результатами CI, причиной ошибки, текущей веткой и конкретным следующим шагом.
-- PR №7 создан: https://github.com/bafohil/English-Daily-Generator/pull/7. GitHub Actions run №48989648474 завершился success: валидатор прошёл, все 29 автоматических тестов прошли.
+- PR №7 создан: https://github.com/bafohil/English-Daily-Generator/pull/7. GitHub Actions run №48989648474 и повторный run №48989714646 завершились success. Последний run на актуальном commit f3c7cd2371d80092c908625a32ac2b5a99b2535f: валидатор прошёл, все 29 автоматических тестов прошли.
 - Исправленные ссылки MODEL_CARD и реальный синтез WAV пока не проверены. Их проверит автоматический Piper workflow после слияния PR №7 владельцем.
 - WAV-файлы не созданы, качество голосов не проверено, SRT/FFmpeg/Telegram остаются следующими этапами после успешного Piper.
 - Следующий шаг: открыть PR, дождаться CI, исправить ошибки и проверить повторный запуск Piper после слияния владельцем.
