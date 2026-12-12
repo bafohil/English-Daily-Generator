@@ -7,6 +7,12 @@ on:
       - 'lessons/**'
       - 'english_daily_generator/audio.py'
       - '.github/workflows/generate-audio.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lessons/**'
+      - 'english_daily_generator/audio.py'
+      - '.github/workflows/generate-audio.yml'
   workflow_dispatch:
 
 permissions:
