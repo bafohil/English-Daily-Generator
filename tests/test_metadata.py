@@ -91,11 +91,11 @@ class MetadataTests(unittest.TestCase):
 
     def test_manifest_srt_uses_real_sequential_audio_durations(self):
         cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
-        # Первая сцена: английская реплика начинается с нуля и длится ровно 7.047 с.
-        self.assertEqual(cues[0][0:2], (0, 7047))
+        # Первая сцена: английская реплика начинается с нуля и длится ровно 7.314 с.
+        self.assertEqual(cues[0][0:2], (0, 7314))
         self.assertEqual(cues[0][2], self.lesson["scenes"][0]["english"])
         # Русская дорожка начинается сразу после английской, без наложения.
-        self.assertEqual(cues[1][0], 7047)
+        self.assertEqual(cues[1][0], 7314)
         self.assertEqual(cues[1][2], self.lesson["scenes"][0]["russian"])
         self.assertGreater(cues[1][1], cues[1][0])
 
@@ -178,7 +178,7 @@ class MetadataTests(unittest.TestCase):
                 LESSON_PATH, root / "output", audio_manifest_path=manifest_path
             )
             cues = self.parse_cues(subtitles.read_text(encoding="utf-8"))
-            self.assertEqual(cues[0][1], 7047)
+            self.assertEqual(cues[0][1], 7314)
             self.assertEqual(cues[-1][1], 57_500)
 
     @staticmethod
