@@ -33,12 +33,21 @@ def _find_model(models_dir: Path, model_name: str) -> tuple[Path, Path]:
             f"Ожидалась ровно одна модель {model_name}.onnx в {models_dir}, найдено: {len(matches)}."
         )
     model_path = matches[0]
-    card_path = model_path.parent / "MODEL_CARD"
+    # CLI Piper скачивает ONNX-файлы непосредственно в --data-dir. Карточки
+    # лицензий workflow загружает отдельно и именует по модели, чтобы не смешать голоса.
+    card_candidates = (
+        model_path.parent / "MODEL_CARD",
+        models_dir / f"MODEL_CARD_{model_name}",
+    )
+    card_path = next((path for path in card_candidates if path.is_file()), card_candidates[-1])
     config_path = model_path.with_name(model_path.name + ".json")
     if not config_path.is_file():
         raise FileNotFoundError(f"Не найден конфиг голоса: {config_path}")
     if not card_path.is_file():
-        raise FileNotFoundError(f"Не найдена MODEL_CARD голоса: {card_path}")
+        raise FileNotFoundError(
+            f"Не найдена MODEL_CARD голоса {model_name}. Проверены: "
+            + ", ".join(str(path) for path in card_candidates)
+        )
     return model_path, card_path
 
 
