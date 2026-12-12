@@ -59,7 +59,7 @@ English Daily Generator автоматически производит коро
 - Дополнительно обновлены TECHNICAL_PLAN.md, ROADMAP.md и docs/PIPELINE.md: зафиксирован реальный сбой первого запуска Piper и исправлен статус этапов.
 - Текущие изменения ещё не прошли GitHub Actions и пока не слиты в main.
 - Открыт PR №7: https://github.com/bafohil/English-Daily-Generator/pull/7.
-- CI PR №7 завершился success: валидатор прошёл, все 29 автоматических тестов прошли. Run: https://github.com/bafohil/English-Daily-Generator/actions/runs/48989648474.
+- Последний CI PR №7 завершился success: валидатор прошёл, все 29 автоматических тестов прошли. Последний run на актуальном commit f3c7cd2371d80092c908625a32ac2b5a99b2535f: https://github.com/bafohil/English-Daily-Generator/actions/runs/48989714646.
 - PR №7 не слит, merge должен выполнить владелец.
 - Исправленные ссылки MODEL_CARD ещё не проверены реальным запуском Piper. Это произойдёт автоматически после merge PR №7, поскольку workflow реагирует на обновление audio.py и generate-audio.yml в main.
 
