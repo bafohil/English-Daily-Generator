@@ -12,12 +12,56 @@ from english_daily_generator.metadata import (
 
 LESSON_PATH = Path(__file__).resolve().parents[1] / "lessons" / "lesson_001_A.json"
 
+# Фактические длительности WAV из успешного Piper run после merge PR №7.
+PIPER_DURATIONS = [
+    (7.314, 7.338),
+    (0.731, 1.022),
+    (0.639, 1.103),
+    (0.848, 1.231),
+    (4.807, 2.345),
+    (1.625, 1.544),
+    (1.289, 1.916),
+    (4.203, 5.956),
+]
+
 
 class MetadataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with LESSON_PATH.open(encoding="utf-8") as file:
             cls.lesson = json.load(file)
+
+    def make_manifest(self):
+        scenes = []
+        for scene, (english_duration, russian_duration) in zip(
+            self.lesson["scenes"], PIPER_DURATIONS
+        ):
+            scenes.append({
+                "scene": scene["scene"],
+                "name": scene["name"],
+                "audio": {
+                    "en": {
+                        "file": f"audio/scene_{scene['scene']:02d}_{scene['name']}_en.wav",
+                        "text": scene["english"],
+                        "duration_seconds": english_duration,
+                    },
+                    "ru": {
+                        "file": f"audio/scene_{scene['scene']:02d}_{scene['name']}_ru.wav",
+                        "text": scene["russian"],
+                        "duration_seconds": russian_duration,
+                    },
+                },
+            })
+        return {"lesson_id": 1, "scenes": scenes}
+
+    def parse_cues(self, srt):
+        cues = []
+        blocks = [block for block in srt.strip().split("\n\n") if block]
+        for block in blocks:
+            lines = block.splitlines()
+            start, end = lines[1].split(" --> ")
+            cues.append((self._to_ms(start), self._to_ms(end), "\n".join(lines[2:])))
+        return cues
 
     def test_description_contains_title_and_description(self):
         result = build_description(self.lesson)
@@ -27,34 +71,86 @@ class MetadataTests(unittest.TestCase):
     def test_description_is_utf8_ready_and_ends_with_newline(self):
         self.assertTrue(build_description(self.lesson).endswith("\n"))
 
-    def test_srt_has_sequential_cue_numbers(self):
+    def test_legacy_srt_has_sequential_cue_numbers(self):
         result = build_subtitles(self.lesson)
         self.assertIn("\n1\n", "\n" + result)
-        self.assertIn("\n9\n", "\n" + result)
+        self.assertIn("\n2\n", result)
         self.assertIn(" --> ", result)
 
-    def test_srt_contains_both_languages_and_word_options(self):
+    def test_legacy_srt_contains_both_languages_and_word_options(self):
         result = build_subtitles(self.lesson)
         self.assertIn("Hello!", result)
         self.assertIn("Привет!", result)
         self.assertIn("Яблоко • Самолёт • Муравей", result)
 
-    def test_quiz_answer_appears_after_three_second_pause(self):
-        result = build_subtitles(self.lesson)
-        lines = result.splitlines()
-        quiz_index = next(i for i, line in enumerate(lines) if "What does apple mean?" in line)
-        start_time = lines[quiz_index - 1].split(" --> ")[0]
-        reveal_index = next(i for i, line in enumerate(lines) if "Correct answer:" in line)
-        reveal_time = lines[reveal_index - 1].split(" --> ")[0]
-        start_ms = self._to_ms(start_time)
-        reveal_ms = self._to_ms(reveal_time)
-        self.assertEqual(reveal_ms - start_ms, 3000)
+    def test_legacy_quiz_answer_appears_after_three_second_pause(self):
+        cues = self.parse_cues(build_subtitles(self.lesson))
+        quiz_index = next(i for i, cue in enumerate(cues) if "What does apple mean?" in cue[2])
+        answer_index = next(i for i, cue in enumerate(cues) if "Correct answer:" in cue[2])
+        self.assertEqual(cues[answer_index][0] - cues[quiz_index][0], 3000)
 
-    def test_srt_ends_at_middle_of_target_duration_range(self):
-        result = build_subtitles(self.lesson)
-        final_range = [line for line in result.splitlines() if " --> " in line][-1]
-        end_time = final_range.split(" --> ")[1]
-        self.assertEqual(self._to_ms(end_time), 57_500)
+    def test_manifest_srt_uses_real_sequential_audio_durations(self):
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
+        # Первая сцена: английская реплика начинается с нуля и длится ровно 7.314 с.
+        self.assertEqual(cues[0][0:2], (0, 7314))
+        self.assertEqual(cues[0][2], self.lesson["scenes"][0]["english"])
+        # Русская дорожка начинается сразу после английской, без наложения.
+        self.assertEqual(cues[1][0], 7314)
+        self.assertEqual(cues[1][2], self.lesson["scenes"][0]["russian"])
+        self.assertGreater(cues[1][1], cues[1][0])
+
+    def test_manifest_quiz_has_three_second_pause_after_both_questions(self):
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
+        english_index = next(i for i, cue in enumerate(cues) if cue[2] == "What does apple mean?")
+        russian_index = english_index + 1
+        options_index = russian_index + 1
+        answer_index = options_index + 1
+        self.assertEqual(cues[russian_index][0], cues[english_index][1])
+        self.assertEqual(cues[options_index][0], cues[russian_index][1])
+        self.assertEqual(cues[options_index][1] - cues[options_index][0], 3000)
+        self.assertEqual(cues[answer_index][0], cues[options_index][1])
+        self.assertIn("Correct answer: Яблоко", cues[answer_index][2])
+
+    def test_manifest_srt_is_sequential_and_targets_57_5_seconds(self):
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
+        self.assertEqual(cues[0][0], 0)
+        for previous, current in zip(cues, cues[1:]):
+            self.assertEqual(previous[1], current[0])
+        self.assertEqual(cues[-1][1], 57_500)
+
+    def test_manifest_rejects_scene_order_mismatch(self):
+        manifest = self.make_manifest()
+        manifest["scenes"][0]["name"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "Порядок или имя сцены"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
+
+    def test_manifest_rejects_text_mismatch(self):
+        manifest = self.make_manifest()
+        manifest["scenes"][0]["audio"]["en"]["text"] = "Different text"
+        with self.assertRaisesRegex(ValueError, "не совпадает"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
+
+    def test_manifest_rejects_missing_language_track(self):
+        manifest = self.make_manifest()
+        del manifest["scenes"][0]["audio"]["ru"]
+        with self.assertRaisesRegex(ValueError, "отсутствует дорожка ru"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
+
+    def test_manifest_rejects_non_positive_duration(self):
+        manifest = self.make_manifest()
+        manifest["scenes"][0]["audio"]["en"]["duration_seconds"] = 0
+        with self.assertRaisesRegex(ValueError, "должна быть положительной"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
+
+    def test_manifest_rejects_non_object_root(self):
+        with self.assertRaisesRegex(ValueError, "должен быть JSON-объектом"):
+            build_subtitles(self.lesson, audio_manifest=[])
+
+    def test_manifest_rejects_duration_shorter_than_one_millisecond(self):
+        manifest = self.make_manifest()
+        manifest["scenes"][0]["audio"]["en"]["duration_seconds"] = 0.0001
+        with self.assertRaisesRegex(ValueError, "меньше 1 мс"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
 
     def test_time_formatter(self):
         self.assertEqual(format_srt_time(3_650_007), "01:00:50,007")
@@ -70,6 +166,20 @@ class MetadataTests(unittest.TestCase):
             self.assertTrue(subtitles.is_file())
             self.assertIn(self.lesson["youtube"]["title"], description.read_text(encoding="utf-8"))
             self.assertIn("Apple!", subtitles.read_text(encoding="utf-8"))
+
+    def test_generate_metadata_accepts_audio_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            manifest_path = root / "audio_manifest.json"
+            manifest_path.write_text(
+                json.dumps(self.make_manifest(), ensure_ascii=False), encoding="utf-8"
+            )
+            _, subtitles = generate_metadata(
+                LESSON_PATH, root / "output", audio_manifest_path=manifest_path
+            )
+            cues = self.parse_cues(subtitles.read_text(encoding="utf-8"))
+            self.assertEqual(cues[0][1], 7314)
+            self.assertEqual(cues[-1][1], 57_500)
 
     @staticmethod
     def _to_ms(value):
