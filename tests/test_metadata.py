@@ -142,6 +142,16 @@ class MetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "должна быть положительной"):
             build_subtitles(self.lesson, audio_manifest=manifest)
 
+    def test_manifest_rejects_non_object_root(self):
+        with self.assertRaisesRegex(ValueError, "должен быть JSON-объектом"):
+            build_subtitles(self.lesson, audio_manifest=[])
+
+    def test_manifest_rejects_duration_shorter_than_one_millisecond(self):
+        manifest = self.make_manifest()
+        manifest["scenes"][0]["audio"]["en"]["duration_seconds"] = 0.0001
+        with self.assertRaisesRegex(ValueError, "меньше 1 мс"):
+            build_subtitles(self.lesson, audio_manifest=manifest)
+
     def test_time_formatter(self):
         self.assertEqual(format_srt_time(3_650_007), "01:00:50,007")
 
