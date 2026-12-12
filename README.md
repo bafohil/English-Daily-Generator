@@ -68,11 +68,11 @@
 python -m unittest discover -s tests -v
 ```
 
-## Документы для агентов
+## Документы и передача контекста агентам
 
-Любой новый агент обязан начать с [AGENTS.md](AGENTS.md), затем прочитать README.md, TECHNICAL_PLAN.md, ROADMAP.md, CHANGELOG.md, docs/LESSON_A_REFERENCE.md, docs/PIPELINE.md и lessons/lesson_001_A.json.
+Любой новый агент обязан прочитать [AGENTS.md](AGENTS.md), [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md), README.md, TECHNICAL_PLAN.md, ROADMAP.md, CHANGELOG.md, docs/LESSON_A_REFERENCE.md, docs/PIPELINE.md, docs/VOICE_MODELS.md и lessons/lesson_001_A.json. После чтения агент проверяет актуальные `main`, ветки, открытые PR и последние запуски Actions.
 
-GitHub является главным источником контекста. История чатов не требуется для понимания проекта.
+**GitHub является единственным источником истины о проекте.** Ни один агент не должен рассчитывать на доступ к предыдущему чату или памяти другого ИИ. Каждый агент обязан обновлять `docs/PROJECT_STATE.md` и `CHANGELOG.md` в своём PR, чтобы следующий агент мог продолжить без повторного опроса владельца.
 
 ## Обязательное правило журнала
 
