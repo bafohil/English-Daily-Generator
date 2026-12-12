@@ -60,7 +60,7 @@ English Daily Generator автоматически производит коро
 - Текущие изменения ещё не прошли GitHub Actions и пока не слиты в main.
 - Открыт PR №7: https://github.com/bafohil/English-Daily-Generator/pull/7.
 - Последний CI PR №7 завершился success: валидатор прошёл, все 29 автоматических тестов прошли. Последний run на актуальном commit f3c7cd2371d80092c908625a32ac2b5a99b2535f: https://github.com/bafohil/English-Daily-Generator/actions/runs/48989714646.
-- PR №7 не слит, merge должен выполнить владелец. Текущий PR head перед последним обновлением статуса: 3438f46681fe31dcc00d1bcda33641b4a1e04524.
+- PR №7 не слит, merge должен выполнить владелец. Всегда проверяй актуальный head SHA и mergeable через GitHub, не используй SHA из старой записи как текущий.
 - Исправленные ссылки MODEL_CARD ещё не проверены реальным запуском Piper. Это произойдёт автоматически после merge PR №7, поскольку workflow реагирует на обновление audio.py и generate-audio.yml в main.
 
 ## Следующие действия по порядку
