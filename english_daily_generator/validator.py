@@ -49,7 +49,7 @@ def validate_lesson(data: Any) -> list[str]:
     if not isinstance(data["lowercase"], str) or len(data["lowercase"]) != 1:
         errors.append("lowercase должен содержать ровно один символ.")
 
-    for section in ("letter_name", "target_sound", "example", "ending", "video", "youtube"):
+    for section in ("letter_name", "target_sound", "example", "quiz", "ending", "video", "youtube"):
         if not isinstance(data[section], dict):
             errors.append(f"{section} должен быть JSON-объектом.")
 
