@@ -1,0 +1,141 @@
+{
+  "lesson_id": 1,
+  "day": 1,
+  "total_days": 26,
+  "letter": "A",
+  "lowercase": "a",
+  "title": "The Letter A",
+  "language": "en-US",
+  "translation_language": "ru-RU",
+  "letter_name": {
+    "ipa": "/eɪ/",
+    "russian_hint": "эй"
+  },
+  "target_sound": {
+    "ipa": "/æ/",
+    "description_ru": "Короткий английский звук, у которого нет полного совпадения с русским звуком"
+  },
+  "words": [
+    {
+      "word": "Apple",
+      "ipa": "/ˈæp.əl/",
+      "russian_hint": "эп-эл",
+      "translation": "Яблоко",
+      "image": "apple"
+    },
+    {
+      "word": "Ant",
+      "ipa": "/ænt/",
+      "russian_hint": "энт",
+      "translation": "Муравей",
+      "image": "ant"
+    },
+    {
+      "word": "Alligator",
+      "ipa": "/ˈæl.ɪ.ɡeɪ.t̬ɚ/",
+      "russian_hint": "эл-и-гэй-тэр",
+      "translation": "Аллигатор",
+      "image": "alligator"
+    }
+  ],
+  "example": {
+    "english": "An apple is red.",
+    "ipa": "/ən ˈæp.əl ɪz red/",
+    "russian_hint": "Эн эпэл из рэд.",
+    "translation": "Яблоко красное."
+  },
+  "quiz": {
+    "question": "What does apple mean?",
+    "options": [
+      "Яблоко",
+      "Самолёт",
+      "Муравей"
+    ],
+    "correct_answer": "Яблоко",
+    "answer_delay_seconds": 3
+  },
+  "ending": {
+    "english": "Great job! See you next time!",
+    "russian": "Отличная работа! До встречи на следующем уроке!"
+  },
+  "video": {
+    "target_duration_seconds": {
+      "min": 55,
+      "max": 60
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920
+    },
+    "aspect_ratio": "9:16",
+    "fps": 30,
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 44100,
+    "burned_in_subtitles": true,
+    "music_enabled": false
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "name": "intro",
+      "english": "Hello! Let's learn English!",
+      "russian": "Привет! Давай учить английский!",
+      "visual": "large_letter_Aa_and_lesson_title"
+    },
+    {
+      "scene": 2,
+      "name": "letter",
+      "english": "This is the letter A.",
+      "russian": "Это буква A.",
+      "visual": "letter_Aa"
+    },
+    {
+      "scene": 3,
+      "name": "letter_name",
+      "english": "Its name is A, /eɪ/.",
+      "russian": "Её название произносится как ЭЙ.",
+      "visual": "letter_name_ei"
+    },
+    {
+      "scene": 4,
+      "name": "vocabulary",
+      "english": "Apple! Ant! Alligator!",
+      "russian": "Яблоко! Муравей! Аллигатор!",
+      "visual": "three_word_cards"
+    },
+    {
+      "scene": 5,
+      "name": "target_sound",
+      "english": "Listen: /æ/, /æ/, /æ/.",
+      "russian": "Послушай внимательно этот звук.",
+      "visual": "letter_A_target_sound"
+    },
+    {
+      "scene": 6,
+      "name": "example",
+      "english": "An apple is red.",
+      "russian": "Яблоко красное.",
+      "visual": "apple_sentence"
+    },
+    {
+      "scene": 7,
+      "name": "quiz",
+      "english": "What does apple mean?",
+      "russian": "Что означает слово Apple?",
+      "visual": "quiz_with_three_options"
+    },
+    {
+      "scene": 8,
+      "name": "ending",
+      "english": "Apple means яблоко! Great job!",
+      "russian": "Apple означает яблоко! Отличная работа! До встречи на следующем уроке!",
+      "visual": "positive_ending_card"
+    }
+  ],
+  "youtube": {
+    "title": "Learn English ABC! Letter A | Apple, Ant, Alligator",
+    "description": "Welcome to English Daily!\n\nToday we learn the letter A, three new English words and our first simple sentence.\n\nApple = Яблоко\nAnt = Муравей\nAlligator = Аллигатор\n\nLearn English step by step with us!\n\n#LearnEnglish #EnglishAlphabet #LetterA #EnglishForBeginners #Shorts"
+  }
+}
