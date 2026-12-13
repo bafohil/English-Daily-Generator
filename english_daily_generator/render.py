@@ -172,11 +172,20 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
     # прямоугольником (tofu) в конце строки, что видно на кадрах сцен.
     def lines(files: list[Path], *, fontsize: int, y: int, color: str, alpha: str,
               font_option: str, enable: str | None = None) -> list[str]:
+        # Шаг строк = кегль + рамка плашки (boxborderw=22 x2) + зазор: иначе
+        # плашка следующей строки накрывает descenders (g, y) предыдущей.
+        step = fontsize + 50
         return [
-            _drawtext(path, fontsize=fontsize, y=y + i * (fontsize + 14), color=color,
+            _drawtext(path, fontsize=fontsize, y=y + i * step, color=color,
                       alpha=alpha, font_option=font_option, enable=enable)
             for i, path in enumerate(files)
         ]
+
+    # Длинный блок подписей (intro, 4 строки) поднимаем, чтобы не упирался в низ кадра.
+    subtitle_y = 1520
+    if len(subtitle_files) > 1:
+        block_bottom = (len(subtitle_files) - 1) * (subtitle_fontsize + 50) + subtitle_fontsize + 44
+        subtitle_y = min(subtitle_y, 1830 - block_bottom)
 
     title_y = 1150 if quiz_files is not None else 1180
     drawtexts = lines(title_files, fontsize=title_fontsize, y=title_y, color=INK,
@@ -185,7 +194,7 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
         options_files, answer_files = quiz_files
         ru_end = f"{quiz_ru_end_s:.3f}"
         ans = f"{quiz_answer_s:.3f}"
-        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT,
+        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
                            alpha="0.65", font_option=regular, enable=f"lt(t,{ru_end})")
         drawtexts += lines(options_files, fontsize=66, y=1520, color=INK, alpha="0.9",
                            font_option=regular, enable=f"between(t,{ru_end},{ans})")
@@ -194,7 +203,7 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
         drawtexts += lines(answer_files, fontsize=answer_fontsize, y=1510, color="0x3E6B34",
                            alpha="0.95", font_option=bold, enable=f"gte(t,{ans})")
     else:
-        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT,
+        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
                            alpha="0.65", font_option=regular)
     fade_out_start = max(duration_s - 0.4, 0.0)
     # Лейблы обязательны: цепочка после [base] не подхватится без входных меток.
@@ -395,9 +404,9 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
     frames_dir.mkdir(parents=True, exist_ok=True)
     for item in timeline:
         midpoint_s = (item["start_ms"] + item["slot_ms"] / 2) / 1000
-        frame_path = frames_dir / f"scene_{item['index']:02d}_{item['name']}.png"
+        frame_path = frames_dir / f"scene_{item['index']:02d}_{item['name']}.jpg"
         _run([ffmpeg, "-y", "-ss", f"{midpoint_s:.3f}", "-i", str(output_path),
-              "-frames:v", "1", str(frame_path)])
+              "-frames:v", "1", "-q:v", "3", str(frame_path)])
     return output_path
 
 
