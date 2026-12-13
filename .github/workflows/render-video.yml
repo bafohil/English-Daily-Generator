@@ -100,5 +100,6 @@ jobs:
             output/lesson_001_A/audio_manifest.json
             output/lesson_001_A/audio/
             output/lesson_001_A/licenses/
+            output/lesson_001_A/frames/
           if-no-files-found: error
           retention-days: 30
