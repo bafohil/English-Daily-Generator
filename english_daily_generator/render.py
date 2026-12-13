@@ -216,10 +216,18 @@ def build_audio_filter(timeline: list[dict[str, Any]], wav_inputs: int) -> tuple
     for position, item in enumerate(timeline):
         en_input = 1 + position * 2
         ru_input = en_input + 1
-        for input_index, offset_ms in (
-            (en_input, item["start_ms"]),
-            (ru_input, item["start_ms"] + item["en_ms"]),
-        ):
+        # Порядок реплик сцены: в сцене звука сначала русская инструкция.
+        if item.get("first_language") == "ru":
+            offsets = (
+                (en_input, item["start_ms"] + item["ru_ms"]),
+                (ru_input, item["start_ms"]),
+            )
+        else:
+            offsets = (
+                (en_input, item["start_ms"]),
+                (ru_input, item["start_ms"] + item["en_ms"]),
+            )
+        for input_index, offset_ms in offsets:
             label = f"a{input_index}"
             # Без apad: бесконечный пад до amix(duration=longest) не даст закончить поток.
             parts.append(f"[{input_index}:a]aresample=44100,adelay={offset_ms}|{offset_ms}[{label}]")
@@ -369,6 +377,15 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
 
     thumbnail = output_dir / f"thumbnail_{letter}.jpg"
     _run([ffmpeg, "-y", "-ss", "1", "-i", str(output_path), "-frames:v", "1", str(thumbnail)])
+
+    # Кадры середины каждой сцены для визуальной проверки без просмотра видео.
+    frames_dir = output_dir / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    for item in timeline:
+        midpoint_s = (item["start_ms"] + item["slot_ms"] / 2) / 1000
+        frame_path = frames_dir / f"scene_{item['index']:02d}_{item['name']}.png"
+        _run([ffmpeg, "-y", "-ss", f"{midpoint_s:.3f}", "-i", str(output_path),
+              "-frames:v", "1", str(frame_path)])
     return output_path
 
 

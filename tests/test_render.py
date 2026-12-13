@@ -126,6 +126,18 @@ class RenderTest(unittest.TestCase):
         ru_offset = timeline[0]["start_ms"] + timeline[0]["en_ms"]
         self.assertIn(f"adelay={ru_offset}|{ru_offset}", graph)
 
+    def test_target_sound_audio_is_russian_first(self):
+        timeline = build_timeline(LESSON, fake_manifest(LESSON))
+        target = timeline[4]
+        self.assertEqual(target["name"], "target_sound")
+        self.assertEqual(target["first_language"], "ru")
+        self.assertEqual(timeline[0]["first_language"], "en")
+        graph, _ = build_audio_filter(timeline, 16)
+        # Позиция 4 (0-based): en-вход 9, ru-вход 10; ru стартует сразу, en — после ru.
+        self.assertIn(f"[10:a]aresample=44100,adelay={target['start_ms']}|{target['start_ms']}", graph)
+        en_offset = target["start_ms"] + target["ru_ms"]
+        self.assertIn(f"[9:a]aresample=44100,adelay={en_offset}|{en_offset}", graph)
+
     def test_asset_generator_produces_valid_png(self):
         data = draw_apple().to_png_bytes()
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
