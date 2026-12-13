@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -81,7 +82,20 @@ def asset_id_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> str:
     raise ValueError(f"Неизвестно, какой ассет нужен сцене {name}.")
 
 
+def sanitize_display_text(text: str) -> str:
+    """Убрать с экрана символы, которые шрифт/рендер может показать квадратом.
+
+    Комбинирующие диакритики (например, U+032C под «t» в IPA Alligator)
+    часть окружений рисует отдельным чёрным квадратиком; разделитель «•»
+    и знак ударения «ˈ» заменяем на обычные ASCII. Сам JSON урока и SRT
+    при этом не меняются — чистка только для экранного текста.
+    """
+    cleaned = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    return cleaned.replace("•", "|").replace("ˈ", "'")
+
+
 def wrap_text(text: str, width: int) -> str:
+    text = sanitize_display_text(text)
     lines: list[str] = []
     for paragraph in text.strip().split("\n"):
         lines.extend(textwrap.wrap(paragraph, width=width, break_long_words=False) or [""])
@@ -102,12 +116,12 @@ def display_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> tuple[st
     name = scene["name"]
     for word in lesson.get("words", []):
         if isinstance(word, dict) and str(word.get("word", "")).lower() == name:
-            return str(word["word"]), f"{word['ipa']}  •  {word['translation']}"
+            return str(word["word"]), sanitize_display_text(f"{word['ipa']}  •  {word['translation']}")
     if name == "intro":
         letter = str(lesson.get("letter", "A"))
         return f"{letter}{letter.lower()}", wrap_text(scene["english"], 26)
     if name == "target_sound":
-        return str(lesson["target_sound"]["ipa"]), wrap_text(scene["russian"], 26)
+        return sanitize_display_text(str(lesson["target_sound"]["ipa"])), wrap_text(scene["russian"], 26)
     if name == "example":
         return wrap_text(scene["english"], 18), wrap_text(scene["russian"], 26)
     if name == "quiz":

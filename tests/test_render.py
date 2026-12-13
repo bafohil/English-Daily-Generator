@@ -12,6 +12,7 @@ from english_daily_generator.render import (
     build_segment_filter,
     display_for_scene,
     find_asset,
+    sanitize_display_text,
     wrap_text,
 )
 
@@ -39,6 +40,15 @@ class RenderTest(unittest.TestCase):
     def test_wrap_text(self):
         wrapped = wrap_text("Hello! Let's learn English! This is the letter A.", 12)
         self.assertTrue(all(len(line) <= 12 for line in wrapped.splitlines()))
+
+    def test_sanitize_display_text_removes_combining_and_rare_symbols(self):
+        # U+032C под «t» в IPA Alligator рендер мог показать чёрным квадратом.
+        cleaned = sanitize_display_text("/ˈæl.ɪ.ɡeɪ.t̬ɚ/  •  Аллигатор")
+        self.assertNotIn("̬", cleaned)
+        self.assertNotIn("•", cleaned)
+        self.assertNotIn("ˈ", cleaned)
+        self.assertIn("Аллигатор", cleaned)
+        self.assertIn("æ", cleaned)  # базовые IPA-символы не трогаем
 
     def test_display_word_scene(self):
         title, subtitle = display_for_scene(LESSON, LESSON["scenes"][1])
