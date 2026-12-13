@@ -166,7 +166,8 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
                          quiz_files: tuple[list[Path], list[Path]] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
                          title_fontsize: int = 140, subtitle_fontsize: int = 54,
-                         answer_fontsize: int = 80) -> str:
+                         answer_fontsize: int = 80, fade_in: bool = True,
+                         fade_out: bool = True) -> str:
     # Каждая строка текста — отдельный drawtext со своим файлом: внутренний
     # перенос строки (\n) внутри textfile в этом FFmpeg рендерится пустым
     # прямоугольником (tofu) в конце строки, что видно на кадрах сцен.
@@ -206,6 +207,15 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
         drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
                            alpha="0.65", font_option=regular)
     fade_out_start = max(duration_s - 0.4, 0.0)
+    # Fade только на внутренних границах: первый сегмент без fade-in (иначе
+    # первый кадр чёрный — превью загрузки показывает чёрный экран), последний
+    # без fade-out (конец не уходит в чёрный).
+    fade_parts: list[str] = []
+    if fade_in:
+        fade_parts.append("fade=t=in:st=0:d=0.4")
+    if fade_out:
+        fade_parts.append(f"fade=t=out:st={fade_out_start:.3f}:d=0.4")
+    fade_parts.append("format=yuv420p[v]")
     # Лейблы обязательны: цепочка после [base] не подхватится без входных меток.
     parts = [
         "[1:v]scale=980:980:force_original_aspect_ratio=decrease[img]",
@@ -217,9 +227,7 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
         label = "v_in" if index == len(drawtexts) - 1 else f"t{index}"
         parts.append(f"[{previous}]{drawtext}[{label}]")
         previous = label
-    parts.append(
-        f"[v_in]fade=t=in:st=0:d=0.4,fade=t=out:st={fade_out_start:.3f}:d=0.4,format=yuv420p[v]"
-    )
+    parts.append(f"[v_in]{','.join(fade_parts)}")
     return ",".join(parts)
 
 
@@ -348,6 +356,8 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
             ),
             subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
             answer_fontsize=answer_fontsize,
+            fade_in=item["index"] > 1,
+            fade_out=item["index"] < len(timeline),
         )
         segment = segments_dir / f"{stem}.mp4"
         _run(_segment_command(
@@ -393,6 +403,9 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
     ]
     if has_subs:
         command += ["-c:s", "mov_text"]
+    # faststart: moov до mdat, иначе часть предпросмотров (браузер/YouTube
+    # при выборе файла) показывает чёрный экран или «предпросмотр недоступен».
+    command += ["-movflags", "+faststart"]
     command += ["-metadata", f"title={lesson['youtube']['title']}", str(output_path)]
     _run(command)
 
