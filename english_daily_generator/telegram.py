@@ -94,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     send.add_argument("--video", type=Path, required=True)
     send.add_argument("--lesson", type=Path, default=None, help="JSON урока для подписи из youtube.title")
     send.add_argument("--caption", default="", help="Явная подпись (если нет --lesson)")
+    send.add_argument("--description-file", type=Path, default=None,
+                      help="Файл description.txt: отправить владельцу следующим сообщением (название, описание, хештеги для YouTube)")
     args = parser.parse_args(argv)
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -104,6 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     caption = caption_for_lesson(args.lesson) if args.lesson else args.caption
     try:
         send_video(token, chat_id, args.video, caption=caption)
+        if args.description_file is not None and args.description_file.is_file():
+            description = args.description_file.read_text(encoding="utf-8").strip()
+            if description:
+                send_message(token, chat_id, description[:4096])
     except (OSError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"Ошибка отправки в Telegram: {exc}", file=sys.stderr)
         return 1
