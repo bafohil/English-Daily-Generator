@@ -110,6 +110,8 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(cues[options_index][1] - cues[options_index][0], 3000)
         self.assertEqual(cues[answer_index][0], cues[options_index][1])
         self.assertIn("Correct answer: Яблоко", cues[answer_index][2])
+        # Ответ держится на экране минимум 4 с (раньше оставалось <1 с).
+        self.assertGreaterEqual(cues[answer_index][1] - cues[answer_index][0], 4000)
 
     def test_manifest_srt_is_sequential_and_targets_57_5_seconds(self):
         cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))

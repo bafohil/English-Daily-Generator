@@ -70,8 +70,10 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(len(timeline), 8)
         quiz = timeline[6]
         quiz_delay_ms = int(LESSON["quiz"]["answer_delay_seconds"] * 1000)
-        # Слот викторины не короче en + ru + пауза + время на ответ.
-        self.assertGreaterEqual(quiz["slot_ms"], quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms + 2000)
+        # Слот викторины не короче en + ru + пауза + гарантированные 4 с на ответ.
+        self.assertGreaterEqual(quiz["slot_ms"], quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms + 4000)
+        answer_display_ms = quiz["slot_ms"] - (quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms)
+        self.assertGreaterEqual(answer_display_ms, 4000)
         starts = [item["start_ms"] for item in timeline]
         self.assertEqual(starts, sorted(starts))
         self.assertEqual(starts[0], 0)
@@ -87,9 +89,10 @@ class RenderTest(unittest.TestCase):
             duration_s=10.0,
             title_file=Path("t.txt"), subtitle_file=Path("s.txt"),
             quiz_files=(Path("o.txt"), Path("a.txt")),
-            quiz_ru_end_s=2.2, quiz_answer_s=5.2,
+            quiz_ru_end_s=2.2, quiz_answer_s=5.2, answer_fontsize=48,
             bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
         )
+        self.assertIn("fontsize=48", graph)  # ответ уменьшен, чтобы не вылезал за экран
         self.assertIn("between(t,2.200,5.200)", graph)
         self.assertIn("gte(t,5.200)", graph)
         self.assertIn("lt(t,2.200)", graph)  # русский текст не перекрывает варианты

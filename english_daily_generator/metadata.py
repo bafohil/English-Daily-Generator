@@ -12,6 +12,10 @@ from typing import Any
 
 from english_daily_generator.validator import validate_lesson
 
+# Минимум времени показа правильного ответа викторины после паузы-обдумывания:
+# ответ обязан держаться на экране не меньше этого, даже если речь короткая.
+ANSWER_DISPLAY_MIN_MS = 4000
+
 
 def format_srt_time(milliseconds: int) -> str:
     """Преобразовать миллисекунды в формат времени SRT."""
@@ -41,7 +45,7 @@ def _scene_durations(lesson: dict[str, Any], total_seconds: float | None = None)
 
     scenes = lesson["scenes"]
     quiz_delay = float(lesson["quiz"]["answer_delay_seconds"])
-    minimums = [3.0, 2.5, 2.5, 2.5, 3.0, 3.0, quiz_delay + 2.0, 3.0]
+    minimums = [3.0, 2.5, 2.5, 2.5, 3.0, 3.0, quiz_delay + ANSWER_DISPLAY_MIN_MS / 1000, 3.0]
     if len(scenes) != len(minimums):
         raise ValueError("Ожидается ровно восемь сцен.")
     minimum_total = sum(minimums)
@@ -125,10 +129,15 @@ def _manifest_scene_slots(
     quiz_delay_ms = round(float(lesson["quiz"]["answer_delay_seconds"]) * 1000)
     # Минимумы сохраняют время на чтение коротких карточек. В каждой сцене
     # сначала звучит английская дорожка, затем русская. Викторина получает
-    # полную паузу после обеих реплик и минимум две секунды на показ ответа.
-    minimums = [3000, 2500, 2500, 2500, 3000, 3000, quiz_delay_ms + 2000, 3000]
+    # полную паузу после обеих реплик, а затем ответ гарантированно держится
+    # не меньше ANSWER_DISPLAY_MIN_MS (иначе при короткой речи на ответ могло
+    # остаться меньше секунды).
+    minimums = [3000, 2500, 2500, 2500, 3000, 3000, quiz_delay_ms + ANSWER_DISPLAY_MIN_MS, 3000]
     speech = [
-        item["en"] + item["ru"] + (quiz_delay_ms if lesson["scenes"][index]["name"] == "quiz" else 0)
+        item["en"] + item["ru"] + (
+            quiz_delay_ms + ANSWER_DISPLAY_MIN_MS
+            if lesson["scenes"][index]["name"] == "quiz" else 0
+        )
         for index, item in enumerate(audio_durations)
     ]
     base = [max(minimum, spoken) for minimum, spoken in zip(minimums, speech)]
