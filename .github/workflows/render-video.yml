@@ -101,7 +101,8 @@ jobs:
           fi
           python -m english_daily_generator.telegram send \
             --video output/lesson_001_A/lesson_001_A.mp4 \
-            --lesson lessons/lesson_001_A.json
+            --lesson lessons/lesson_001_A.json \
+            --description-file output/lesson_001_A/description.txt
 
       - name: Сохранить видео и материалы урока как артефакт GitHub Actions
         uses: actions/upload-artifact@v4

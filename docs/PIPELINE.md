@@ -148,7 +148,7 @@ output/
 
 ## Доставка
 
-Telegram Bot API отправляет готовое видео владельцу в Telegram (шаг после проверки MP4 в render-workflow). Токен и chat_id — только GitHub Actions Secrets, в Git и логи не попадают. Владелец смотрит видео в Telegram и сам публикует Shorts вручную.
+Telegram Bot API отправляет готовое видео владельцу в Telegram и следующим сообщением — полный `description.txt` (название, описание, хештеги для копирования на YouTube, шаг после проверки MP4 в render-workflow). Токен и chat_id — только GitHub Actions Secrets, в Git и логи не попадают. Владелец смотрит видео в Telegram и сам публикует Shorts вручную.
 
 YouTube-публикация выполняется вручную владельцем после проверки видео, описания и обложки.
 
