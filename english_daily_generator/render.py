@@ -33,16 +33,20 @@ SCENE_ASSETS = {
     "ending": "trophy",
 }
 
+# Эталон стиля: docs/VISUAL_STYLE.md (midcentury-toon из lemo-opuscar —
+# адаптированные принципы, текст источника не копируется).
 SCENE_BACKGROUNDS = [
-    "0xFFF6E5",  # intro, тёплый кремовый
-    "0xFFE3E3",
-    "0xE3F2FD",
-    "0xE8F5E9",
-    "0xFFF3E0",
-    "0xFCE4EC",
-    "0xEDE7F6",
-    "0xFFF8E1",
+    "0xFBF0DC",  # intro: кремовая бумага
+    "0xFBE3D3",  # apple: коралловый оттенок
+    "0xEDE3C8",  # ant: песок / овсянка
+    "0xDDEBD9",  # alligator: оливково-мятный оттенок
+    "0xFBF0DC",  # target_sound
+    "0xFBE3D3",  # example
+    "0xE4EAF2",  # quiz: пудрово-голубой оттенок
+    "0xFBF0DC",  # ending
 ]
+INK = "0x2B2118"       # тёплый почти-чёрный
+INK_SOFT = "0x5A4632"  # тёплый коричневато-серый для подписей
 
 FONT_CANDIDATES_BOLD = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -134,32 +138,43 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
                          quiz_files: tuple[Path, Path] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
                          title_fontsize: int = 140, subtitle_fontsize: int = 54) -> str:
-    filters = [
-        "[1:v]scale=980:980:force_original_aspect_ratio=decrease[img]",
-        "[0:v][img]overlay=(W-w)/2:170[base]",
-        _drawtext(title_file, fontsize=title_fontsize, y=1180, color="0x263238", alpha="0.85", font_option=bold),
+    drawtexts = [
+        _drawtext(title_file, fontsize=title_fontsize, y=1180, color=INK, alpha="0.85", font_option=bold),
     ]
     if quiz_files is not None:
         options_file, answer_file = quiz_files
         ru_end = f"{quiz_ru_end_s:.3f}"
         ans = f"{quiz_answer_s:.3f}"
-        filters.append(_drawtext(
-            subtitle_file, fontsize=subtitle_fontsize, y=1520, color="0x37474F", alpha="0.65",
+        drawtexts.append(_drawtext(
+            subtitle_file, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT, alpha="0.65",
             font_option=regular, enable=f"lt(t,{ru_end})",
         ))
-        filters.append(_drawtext(
-            options_file, fontsize=66, y=1520, color="0x263238", alpha="0.9",
+        drawtexts.append(_drawtext(
+            options_file, fontsize=66, y=1520, color=INK, alpha="0.9",
             font_option=regular, enable=f"between(t,{ru_end},{ans})",
         ))
-        filters.append(_drawtext(
-            answer_file, fontsize=80, y=1400, color="0x2E7D32", alpha="0.95",
+        drawtexts.append(_drawtext(
+            answer_file, fontsize=80, y=1400, color="0x3E6B34", alpha="0.95",
             font_option=bold, enable=f"gte(t,{ans})",
         ))
     else:
-        filters.append(_drawtext(subtitle_file, fontsize=subtitle_fontsize, y=1520, color="0x37474F", alpha="0.65", font_option=regular))
+        drawtexts.append(_drawtext(subtitle_file, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT, alpha="0.65", font_option=regular))
     fade_out_start = max(duration_s - 0.4, 0.0)
-    filters.append(f"fade=t=in:st=0:d=0.4,fade=t=out:st={fade_out_start:.3f}:d=0.4,format=yuv420p[v]")
-    return ",".join(filters)
+    # Лейблы обязательны: цепочка после [base] не подхватится без входных меток.
+    parts = [
+        "[1:v]scale=980:980:force_original_aspect_ratio=decrease[img]",
+        "[0:v]noise=alls=5:allf=t[bg]",
+        "[bg][img]overlay=(W-w)/2:170[base]",
+    ]
+    previous = "base"
+    for index, drawtext in enumerate(drawtexts):
+        label = "v_in" if index == len(drawtexts) - 1 else f"t{index}"
+        parts.append(f"[{previous}]{drawtext}[{label}]")
+        previous = label
+    parts.append(
+        f"[v_in]fade=t=in:st=0:d=0.4,fade=t=out:st={fade_out_start:.3f}:d=0.4,format=yuv420p[v]"
+    )
+    return ",".join(parts)
 
 
 def build_audio_filter(timeline: list[dict[str, Any]], wav_inputs: int) -> tuple[str, int]:
