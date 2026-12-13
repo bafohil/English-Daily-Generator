@@ -25,6 +25,45 @@ VOICE_CONFIG = {
     },
 }
 
+# IPA-записи в тексте для озвучки: TTS буквально читает слэши и символы
+# транскрипции («slash small cap I slash»), поэтому экранный текст и
+# TTS-текст разделяем: известные IPA заменяем произносимыми фразами,
+# остальные /.../ вырезаем целиком.
+IPA_SPOKEN_REPLACEMENTS = {
+    "/eɪ/": "ay",
+    "/æ/": "a as in apple",
+}
+
+
+def _clean_spoken_punctuation(text: str) -> str:
+    text = re.sub(r"\s+([,.!?])", r"\1", text)
+    text = re.sub(r"([,.!?])\s*([,.!?])", r"\1", text)
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    return text.rstrip(":").strip() if text.endswith(":") else text
+
+
+def spoken_text_for_scene(lesson: dict[str, Any], scene: dict[str, Any], language: str) -> str:
+    """Текст именно для TTS (не экранный): без IPA-слэшей и чужого алфавита."""
+    field = "english" if language == "en" else "russian"
+    text = str(scene.get(field, "")).strip()
+    for ipa, spoken in IPA_SPOKEN_REPLACEMENTS.items():
+        text = text.replace(ipa, spoken)
+    text = re.sub(r"/[^/\s][^/]*/", "", text)
+    if language == "en":
+        # Кириллические слова в английской дорожке заменяем переводами из
+        # урока (яблоко -> apple), остаток кириллицы вырезаем: иначе
+        # английский синтезатор читает её по буквам.
+        for word in lesson.get("words", []):
+            if isinstance(word, dict) and word.get("translation") and word.get("word"):
+                text = re.sub(
+                    re.escape(str(word["translation"])),
+                    str(word["word"]).lower(),
+                    text,
+                    flags=re.IGNORECASE,
+                )
+        text = re.sub(r"[А-Яа-яЁё]+", "", text)
+    return _clean_spoken_punctuation(text)
+
 
 def _find_model(models_dir: Path, model_name: str) -> tuple[Path, Path]:
     matches = list(models_dir.rglob(f"{model_name}.onnx"))
@@ -117,7 +156,7 @@ def generate_audio(
         scene_name = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(scene.get("name", f"scene_{index}")))
         scene_files: dict[str, dict[str, Any]] = {}
         for language, field in (("en", "english"), ("ru", "russian")):
-            spoken_text = str(scene.get(field, "")).strip()
+            spoken_text = spoken_text_for_scene(lesson, scene, language)
             if not spoken_text:
                 raise ValueError(f"В сцене {index} отсутствует текст {field}.")
             filename = f"scene_{index:02d}_{scene_name}_{language}.wav"

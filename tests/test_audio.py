@@ -9,7 +9,11 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from english_daily_generator.audio import _find_model, generate_audio
+from english_daily_generator.audio import _find_model, generate_audio, spoken_text_for_scene
+
+LESSON_A = json.loads(
+    (Path(__file__).resolve().parents[1] / "lessons" / "lesson_001_A.json").read_text(encoding="utf-8")
+)
 
 
 class FakeVoice:
@@ -21,6 +25,27 @@ class FakeVoice:
 
 
 class AudioGenerationTests(unittest.TestCase):
+    def test_spoken_text_removes_ipa_slashes_and_replaces_known_sounds(self):
+        intro = spoken_text_for_scene(LESSON_A, LESSON_A["scenes"][0], "en")
+        self.assertNotIn("/", intro)
+        self.assertNotIn("ɪ", intro)
+        self.assertIn("ay", intro)
+        target = spoken_text_for_scene(LESSON_A, LESSON_A["scenes"][4], "en")
+        self.assertEqual(target, "Listen: a as in apple, a as in apple, a as in apple.")
+
+    def test_spoken_text_removes_unknown_ipa_and_cyrillic_from_english(self):
+        scene = {"english": "Sound /zʌn/ like Apple means яблоко!", "russian": ""}
+        spoken = spoken_text_for_scene(LESSON_A, scene, "en")
+        self.assertNotIn("/", spoken)
+        self.assertNotIn("ʌ", spoken)
+        self.assertEqual(spoken, "Sound like Apple means apple!")
+
+    def test_spoken_text_ending_has_no_cyrillic_and_russian_unchanged(self):
+        ending_en = spoken_text_for_scene(LESSON_A, LESSON_A["scenes"][7], "en")
+        self.assertEqual(ending_en, "Apple means apple! Great job! See you next time!")
+        intro_ru = spoken_text_for_scene(LESSON_A, LESSON_A["scenes"][0], "ru")
+        self.assertEqual(intro_ru, LESSON_A["scenes"][0]["russian"])
+
     def test_generates_scene_wavs_manifest_and_license_copies(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

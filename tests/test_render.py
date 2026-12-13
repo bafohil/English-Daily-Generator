@@ -12,6 +12,7 @@ from english_daily_generator.render import (
     build_segment_filter,
     display_for_scene,
     find_asset,
+    sanitize_display_text,
     wrap_text,
 )
 
@@ -39,6 +40,23 @@ class RenderTest(unittest.TestCase):
     def test_wrap_text(self):
         wrapped = wrap_text("Hello! Let's learn English! This is the letter A.", 12)
         self.assertTrue(all(len(line) <= 12 for line in wrapped.splitlines()))
+
+    def test_sanitize_display_text_removes_combining_and_rare_symbols(self):
+        # U+032C под «t» в IPA Alligator рендер мог показать чёрным квадратом.
+        cleaned = sanitize_display_text("/ˈæl.ɪ.ɡeɪ.t̬ɚ/  •  Аллигатор")
+        self.assertNotIn("̬", cleaned)
+        self.assertNotIn("•", cleaned)
+        self.assertNotIn("ˈ", cleaned)
+        self.assertIn("Аллигатор", cleaned)
+        self.assertIn("æ", cleaned)  # базовые IPA-символы не трогаем
+
+    def test_sanitize_display_text_removes_invisible_control_chars(self):
+        cleaned = sanitize_display_text("слово\u00a0\u200b\tдругое\r\nтретья\ufeff строка   \n")
+        for ch in ("\u00a0", "\u200b", "\t", "\r", "\ufeff"):
+            self.assertNotIn(ch, cleaned)
+        self.assertNotIn("   \n", cleaned)  # хвостовые пробелы в конце строк срезаны
+        self.assertIn("слово другое", cleaned)
+        self.assertIn("третья строка", cleaned)
 
     def test_display_word_scene(self):
         title, subtitle = display_for_scene(LESSON, LESSON["scenes"][1])
@@ -70,8 +88,10 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(len(timeline), 8)
         quiz = timeline[6]
         quiz_delay_ms = int(LESSON["quiz"]["answer_delay_seconds"] * 1000)
-        # Слот викторины не короче en + ru + пауза + время на ответ.
-        self.assertGreaterEqual(quiz["slot_ms"], quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms + 2000)
+        # Слот викторины не короче en + ru + пауза + гарантированные 4 с на ответ.
+        self.assertGreaterEqual(quiz["slot_ms"], quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms + 4000)
+        answer_display_ms = quiz["slot_ms"] - (quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms)
+        self.assertGreaterEqual(answer_display_ms, 4000)
         starts = [item["start_ms"] for item in timeline]
         self.assertEqual(starts, sorted(starts))
         self.assertEqual(starts[0], 0)
@@ -87,9 +107,12 @@ class RenderTest(unittest.TestCase):
             duration_s=10.0,
             title_file=Path("t.txt"), subtitle_file=Path("s.txt"),
             quiz_files=(Path("o.txt"), Path("a.txt")),
-            quiz_ru_end_s=2.2, quiz_answer_s=5.2,
+            quiz_ru_end_s=2.2, quiz_answer_s=5.2, answer_fontsize=48,
             bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
         )
+        self.assertIn("fontsize=48", graph)  # ответ уменьшен, чтобы не вылезал за экран
+        self.assertIn(":y=1510:", graph)  # плашка ответа ниже заголовка, без перекрытия
+        self.assertIn(":y=1150:", graph)  # заголовок викторины поднят выше обычного
         self.assertIn("between(t,2.200,5.200)", graph)
         self.assertIn("gte(t,5.200)", graph)
         self.assertIn("lt(t,2.200)", graph)  # русский текст не перекрывает варианты

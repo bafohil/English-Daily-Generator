@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -81,7 +82,34 @@ def asset_id_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> str:
     raise ValueError(f"Неизвестно, какой ассет нужен сцене {name}.")
 
 
+def sanitize_display_text(text: str) -> str:
+    """Оставить для экрана только обычные символы и переносы строк.
+
+    Убираем невидимые управляющие символы (\r, \t, zero-width, BOM, ...)
+    и combining-диакритики (например, U+032C под «t» в IPA Alligator):
+    шрифт/рендер показывает их пустыми прямоугольниками в концах строк.
+    Любые нестандартные пробелы превращаем в обычный пробел, разделитель
+    «•» и ударение «ˈ» — в ASCII. Сам JSON урока и SRT не меняются —
+    чистка только для экранного текста; строки дополнительно rstripped.
+    """
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
+    kept: list[str] = []
+    for ch in text:
+        category = unicodedata.category(ch)
+        if ch == "\n":
+            kept.append(ch)
+        elif category == "Zs":  # любые пробелы кроме обычного -> обычный
+            kept.append(" ")
+        elif category in ("Mn", "Me", "Cc", "Cf", "Co", "Cn"):
+            continue
+        else:
+            kept.append(ch)
+    cleaned = "".join(kept).replace("•", "|").replace("ˈ", "'")
+    return "\n".join(re.sub(r" {2,}", " ", line.strip()) for line in cleaned.split("\n"))
+
+
 def wrap_text(text: str, width: int) -> str:
+    text = sanitize_display_text(text)
     lines: list[str] = []
     for paragraph in text.strip().split("\n"):
         lines.extend(textwrap.wrap(paragraph, width=width, break_long_words=False) or [""])
@@ -102,12 +130,12 @@ def display_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> tuple[st
     name = scene["name"]
     for word in lesson.get("words", []):
         if isinstance(word, dict) and str(word.get("word", "")).lower() == name:
-            return str(word["word"]), f"{word['ipa']}  •  {word['translation']}"
+            return str(word["word"]), sanitize_display_text(f"{word['ipa']}  •  {word['translation']}")
     if name == "intro":
         letter = str(lesson.get("letter", "A"))
         return f"{letter}{letter.lower()}", wrap_text(scene["english"], 26)
     if name == "target_sound":
-        return str(lesson["target_sound"]["ipa"]), wrap_text(scene["russian"], 26)
+        return sanitize_display_text(str(lesson["target_sound"]["ipa"])), wrap_text(scene["russian"], 26)
     if name == "example":
         return wrap_text(scene["english"], 18), wrap_text(scene["russian"], 26)
     if name == "quiz":
@@ -137,9 +165,11 @@ def _drawtext(textfile: Path, *, fontsize: int, y: int, color: str, alpha: str,
 def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: Path,
                          quiz_files: tuple[Path, Path] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
-                         title_fontsize: int = 140, subtitle_fontsize: int = 54) -> str:
+                         title_fontsize: int = 140, subtitle_fontsize: int = 54,
+                         answer_fontsize: int = 80) -> str:
+    title_y = 1150 if quiz_files is not None else 1180
     drawtexts = [
-        _drawtext(title_file, fontsize=title_fontsize, y=1180, color=INK, alpha="0.85", font_option=bold),
+        _drawtext(title_file, fontsize=title_fontsize, y=title_y, color=INK, alpha="0.85", font_option=bold),
     ]
     if quiz_files is not None:
         options_file, answer_file = quiz_files
@@ -153,8 +183,10 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
             options_file, fontsize=66, y=1520, color=INK, alpha="0.9",
             font_option=regular, enable=f"between(t,{ru_end},{ans})",
         ))
+        # Ответ ниже заголовка и на месте вариантов (варианты к этому моменту
+        # уже скрыты): раньше плашка ответа перекрывала низ заголовка.
         drawtexts.append(_drawtext(
-            answer_file, fontsize=80, y=1400, color="0x3E6B34", alpha="0.95",
+            answer_file, fontsize=answer_fontsize, y=1510, color="0x3E6B34", alpha="0.95",
             font_option=bold, enable=f"gte(t,{ans})",
         ))
     else:
@@ -259,15 +291,16 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         quiz_files = None
         quiz_ru_end_s = 0.0
         quiz_answer_s = 0.0
+        answer_fontsize = 80
         if scene["name"] == "quiz":
             options_file = text_dir / f"{stem}_options.txt"
             answer_file = text_dir / f"{stem}_answer.txt"
             options_file.write_text(wrap_text(" • ".join(lesson["quiz"]["options"]), 24) + "\n", encoding="utf-8")
             answer = str(lesson["quiz"]["correct_answer"])
-            answer_file.write_text(
-                wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24) + "\n",
-                encoding="utf-8",
-            )
+            answer_text = wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24)
+            answer_file.write_text(answer_text + "\n", encoding="utf-8")
+            # Длинный ответ («Правильный ответ: Яблоко») крупным кеглем вылезал за экран.
+            answer_fontsize = fontsize_for(answer_text, short=76, medium=60, long=48)
             quiz_files = (options_file, answer_file)
             quiz_ru_end_s = (item["en_ms"] + item["ru_ms"]) / 1000
             quiz_answer_s = quiz_ru_end_s + quiz_delay_ms / 1000
@@ -280,8 +313,12 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
             title_file=title_file, subtitle_file=subtitle_file,
             quiz_files=quiz_files, quiz_ru_end_s=quiz_ru_end_s, quiz_answer_s=quiz_answer_s,
             bold=bold, regular=regular,
-            title_fontsize=fontsize_for(title, short=150, medium=108, long=74),
+            title_fontsize=min(
+                fontsize_for(title, short=150, medium=108, long=74),
+                92 if scene["name"] == "quiz" else 10_000,
+            ),
             subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
+            answer_fontsize=answer_fontsize,
         )
         segment = segments_dir / f"{stem}.mp4"
         _run(_segment_command(

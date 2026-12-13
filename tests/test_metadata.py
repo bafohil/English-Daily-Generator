@@ -110,12 +110,28 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(cues[options_index][1] - cues[options_index][0], 3000)
         self.assertEqual(cues[answer_index][0], cues[options_index][1])
         self.assertIn("Correct answer: Яблоко", cues[answer_index][2])
+        # Ответ держится на экране минимум 4 с (раньше оставалось <1 с).
+        self.assertGreaterEqual(cues[answer_index][1] - cues[answer_index][0], 4000)
 
     def test_manifest_srt_is_sequential_and_targets_57_5_seconds(self):
         cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
         self.assertEqual(cues[0][0], 0)
         for previous, current in zip(cues, cues[1:]):
             self.assertEqual(previous[1], current[0])
+        self.assertEqual(cues[-1][1], 57_500)
+
+    def test_manifest_accepts_spoken_tts_text_without_ipa(self):
+        # Манифест после правки TTS хранит озвученный текст (без слэшей/IPA,
+        # для en — без кириллицы); metadata обязана его принимать.
+        from english_daily_generator.audio import spoken_text_for_scene
+
+        manifest = self.make_manifest()
+        for scene_data, manifest_scene in zip(self.lesson["scenes"], manifest["scenes"]):
+            for language, field in (("en", "english"), ("ru", "russian")):
+                manifest_scene["audio"][language]["text"] = spoken_text_for_scene(
+                    self.lesson, scene_data, language
+                )
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=manifest))
         self.assertEqual(cues[-1][1], 57_500)
 
     def test_manifest_rejects_scene_order_mismatch(self):
