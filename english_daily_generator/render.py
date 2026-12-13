@@ -273,6 +273,9 @@ def _segment_command(ffmpeg: str, *, duration_s: float, background: str, asset: 
         "-loop", "1", "-t", f"{duration_s:.3f}", "-i", str(asset),
         "-filter_complex", filter_graph,
         "-map", "[v]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+        # Явный BT.709: без тегов предпросмотры части плееров показывают чёрный экран.
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-color_range", "tv",
         "-r", str(FPS), str(output),
     ]
 
@@ -391,18 +394,15 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
     command = [ffmpeg, "-y", "-i", str(video_only)]
     for wav in wav_paths:
         command += ["-i", str(wav)]
-    subs = subtitles_path or (output_dir / "subtitles.srt")
-    has_subs = subs.is_file()
-    if has_subs:
-        command += ["-i", str(subs)]
+    # Без мягкого сабтитр-трека (mov_text/tx3g) в MP4: экранный текст уже
+    # вшит drawtext, а SRT остаётся отдельным файлом в пакете. Часть
+    # предпросмотров на файлах с tx3g показывала чёрный экран.
     command += ["-filter_complex", audio_graph, "-map", "0:v", "-map", "[aout]"]
-    if has_subs:
-        command += ["-map", f"{1 + len(wav_paths)}:s"]
     command += [
         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", "44100",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-color_range", "tv",
     ]
-    if has_subs:
-        command += ["-c:s", "mov_text"]
     # faststart: moov до mdat, иначе часть предпросмотров (браузер/YouTube
     # при выборе файла) показывает чёрный экран или «предпросмотр недоступен».
     command += ["-movflags", "+faststart"]

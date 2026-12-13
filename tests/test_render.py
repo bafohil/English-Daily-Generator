@@ -7,6 +7,7 @@ from pathlib import Path
 from english_daily_generator.asset_art import ASSETS, draw_apple
 from english_daily_generator.metadata import build_timeline
 from english_daily_generator.render import (
+    _segment_command,
     asset_id_for_scene,
     build_audio_filter,
     build_segment_filter,
@@ -131,6 +132,17 @@ class RenderTest(unittest.TestCase):
         )
         self.assertNotIn("fade=", graph)
         self.assertIn("format=yuv420p[v]", graph)
+
+    def test_segment_command_tags_bt709(self):
+        # Без явных цветовых тегов часть предпросмотров показывала чёрный экран.
+        command = _segment_command(
+            "ffmpeg", duration_s=1.0, background="0xFBF0DC", asset=Path("a.png"),
+            filter_graph="[0:v]format=yuv420p[v]", output=Path("out.mp4"),
+        )
+        for option in ("-colorspace", "-color_primaries", "-color_trc", "-color_range"):
+            self.assertIn(option, command)
+        self.assertEqual(command[command.index("-colorspace") + 1], "bt709")
+        self.assertEqual(command[command.index("-color_range") + 1], "tv")
 
     def test_audio_filter_offsets(self):
         timeline = build_timeline(LESSON, fake_manifest(LESSON))
