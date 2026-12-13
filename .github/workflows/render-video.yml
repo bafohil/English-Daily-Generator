@@ -1,0 +1,99 @@
+name: Сборка видео урока A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/**'
+      - 'assets/**'
+      - 'english_daily_generator/audio.py'
+      - 'english_daily_generator/metadata.py'
+      - 'english_daily_generator/render.py'
+      - 'english_daily_generator/asset_art.py'
+      - 'english_daily_generator/validator.py'
+      - '.github/workflows/render-video.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lessons/**'
+      - 'assets/**'
+      - 'english_daily_generator/audio.py'
+      - 'english_daily_generator/metadata.py'
+      - 'english_daily_generator/render.py'
+      - 'english_daily_generator/asset_art.py'
+      - 'english_daily_generator/validator.py'
+      - '.github/workflows/render-video.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-video:
+    name: Озвучка и рендер MP4 урока A
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+
+      - name: Настроить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Установить Piper TTS
+        run: python -m pip install --upgrade pip piper-tts==1.9.0
+
+      - name: Скачать английскую и русскую модели Piper
+        run: |
+          mkdir -p models
+          python -m piper_tts.download_voices en_US-kristin-medium ru_RU-denis-medium --data-dir models
+          curl --fail --silent --show-error --location \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/MODEL_CARD \
+            --output models/MODEL_CARD_en_US-kristin-medium
+          curl --fail --silent --show-error --location \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/denis/medium/MODEL_CARD \
+            --output models/MODEL_CARD_ru_RU-denis-medium
+
+      - name: Проверить JSON урока и наличие картинок слов
+        run: python -m english_daily_generator.validator lessons/lesson_001_A.json --resources-dir assets/objects
+
+      - name: Создать аудиофрагменты и измерить длительность
+        run: |
+          python -m english_daily_generator.audio lessons/lesson_001_A.json \
+            --models-dir models \
+            --output-dir output/lesson_001_A
+
+      - name: Создать описание и синхронизированные субтитры
+        run: |
+          python -m english_daily_generator.metadata lessons/lesson_001_A.json --audio-manifest output/lesson_001_A/audio_manifest.json --output-dir output/lesson_001_A
+
+      - name: Собрать MP4 и обложку через FFmpeg
+        run: |
+          python -m english_daily_generator.render lessons/lesson_001_A.json \
+            --audio-manifest output/lesson_001_A/audio_manifest.json \
+            --assets-dir assets \
+            --output-dir output/lesson_001_A
+
+      - name: Проверить итоговое видео
+        run: |
+          test -s output/lesson_001_A/lesson_001_A.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 output/lesson_001_A/lesson_001_A.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/lesson_001_A/lesson_001_A.mp4
+          rm -rf output/lesson_001_A/_render_work
+
+      - name: Сохранить видео и материалы урока как артефакт GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: lesson-001-A-video
+          path: |
+            output/lesson_001_A/lesson_001_A.mp4
+            output/lesson_001_A/thumbnail_A.jpg
+            output/lesson_001_A/subtitles.srt
+            output/lesson_001_A/description.txt
+            output/lesson_001_A/audio_manifest.json
+            output/lesson_001_A/audio/
+            output/lesson_001_A/licenses/
+          if-no-files-found: error
+          retention-days: 30

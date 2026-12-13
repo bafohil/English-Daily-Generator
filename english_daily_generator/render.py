@@ -1,0 +1,345 @@
+"""Сборка MP4 урока из аудио-манифеста Piper, ассетов и текста сцен.
+
+Сегмент = статичная карточка (фон, картинка, крупный текст) длительностью
+по фактическому таймлайну из metadata.build_timeline. Аудио en/ru идёт
+последовательно без наложения; речь не обрезается под целевой диапазон.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+from typing import Any
+
+from english_daily_generator.metadata import build_timeline
+from english_daily_generator.validator import validate_lesson
+
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+VIDEO_W = 1080
+VIDEO_H = 1920
+FPS = 30
+
+SCENE_ASSETS = {
+    "intro": "blocks",
+    "target_sound": "blocks",
+    "example": "apple_tree",
+    "quiz": "apple",
+    "ending": "trophy",
+}
+
+SCENE_BACKGROUNDS = [
+    "0xFFF6E5",  # intro, тёплый кремовый
+    "0xFFE3E3",
+    "0xE3F2FD",
+    "0xE8F5E9",
+    "0xFFF3E0",
+    "0xFCE4EC",
+    "0xEDE7F6",
+    "0xFFF8E1",
+]
+
+FONT_CANDIDATES_BOLD = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+)
+FONT_CANDIDATES_REGULAR = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+)
+
+
+def find_asset(assets_dir: Path, asset_id: str) -> Path:
+    matches = sorted(
+        path
+        for path in assets_dir.rglob(f"{asset_id}.*")
+        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+    )
+    if len(matches) != 1:
+        raise FileNotFoundError(
+            f"Ожидался ровно один файл ассета {asset_id}.* в {assets_dir}, найдено: {len(matches)}."
+        )
+    return matches[0]
+
+
+def asset_id_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> str:
+    name = scene["name"]
+    if name in SCENE_ASSETS:
+        return SCENE_ASSETS[name]
+    for word in lesson.get("words", []):
+        if isinstance(word, dict) and str(word.get("word", "")).lower() == name:
+            return str(word["image"])
+    raise ValueError(f"Неизвестно, какой ассет нужен сцене {name}.")
+
+
+def wrap_text(text: str, width: int) -> str:
+    lines: list[str] = []
+    for paragraph in text.strip().split("\n"):
+        lines.extend(textwrap.wrap(paragraph, width=width, break_long_words=False) or [""])
+    return "\n".join(lines)
+
+
+def fontsize_for(text: str, *, short: int, medium: int, long: int) -> int:
+    max_line = max((len(line) for line in text.splitlines()), default=0)
+    if max_line <= 10:
+        return short
+    if max_line <= 20:
+        return medium
+    return long
+
+
+def display_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> tuple[str, str]:
+    """Крупный заголовок и подпись кадра (не дублируют построчно весь SRT)."""
+    name = scene["name"]
+    for word in lesson.get("words", []):
+        if isinstance(word, dict) and str(word.get("word", "")).lower() == name:
+            return str(word["word"]), f"{word['ipa']}  •  {word['translation']}"
+    if name == "intro":
+        letter = str(lesson.get("letter", "A"))
+        return f"{letter}{letter.lower()}", wrap_text(scene["english"], 26)
+    if name == "target_sound":
+        return str(lesson["target_sound"]["ipa"]), wrap_text(scene["russian"], 26)
+    if name == "example":
+        return wrap_text(scene["english"], 18), wrap_text(scene["russian"], 26)
+    if name == "quiz":
+        return wrap_text(scene["english"], 20), wrap_text(scene["russian"], 26)
+    if name == "ending":
+        return "Great job!", wrap_text(scene["english"], 26)
+    return wrap_text(scene["english"], 20), wrap_text(scene["russian"], 26)
+
+
+def _font_option(candidates: tuple[str, ...]) -> str:
+    for candidate in candidates:
+        if Path(candidate).is_file():
+            return f"fontfile={candidate}:"
+    return ""  # в runner-е DejaVu/Liberation есть; иначе сработает шрифт по умолчанию
+
+
+def _drawtext(textfile: Path, *, fontsize: int, y: int, color: str, alpha: str,
+              font_option: str, enable: str | None = None) -> str:
+    enable_part = f":enable='{enable}'" if enable else ""
+    return (
+        f"drawtext={font_option}textfile='{textfile}':fontsize={fontsize}:"
+        f"x=(w-text_w)/2:y={y}:line_spacing=14:fontcolor={color}:"
+        f"box=1:boxcolor=white@{alpha}:boxborderw=22{enable_part}"
+    )
+
+
+def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: Path,
+                         quiz_files: tuple[Path, Path] | None, quiz_ru_end_s: float,
+                         quiz_answer_s: float, bold: str, regular: str,
+                         title_fontsize: int = 140, subtitle_fontsize: int = 54) -> str:
+    filters = [
+        "[1:v]scale=980:980:force_original_aspect_ratio=decrease[img]",
+        "[0:v][img]overlay=(W-w)/2:170[base]",
+        _drawtext(title_file, fontsize=title_fontsize, y=1180, color="0x263238", alpha="0.85", font_option=bold),
+    ]
+    if quiz_files is not None:
+        options_file, answer_file = quiz_files
+        ru_end = f"{quiz_ru_end_s:.3f}"
+        ans = f"{quiz_answer_s:.3f}"
+        filters.append(_drawtext(
+            subtitle_file, fontsize=subtitle_fontsize, y=1520, color="0x37474F", alpha="0.65",
+            font_option=regular, enable=f"lt(t,{ru_end})",
+        ))
+        filters.append(_drawtext(
+            options_file, fontsize=66, y=1520, color="0x263238", alpha="0.9",
+            font_option=regular, enable=f"between(t,{ru_end},{ans})",
+        ))
+        filters.append(_drawtext(
+            answer_file, fontsize=80, y=1400, color="0x2E7D32", alpha="0.95",
+            font_option=bold, enable=f"gte(t,{ans})",
+        ))
+    else:
+        filters.append(_drawtext(subtitle_file, fontsize=subtitle_fontsize, y=1520, color="0x37474F", alpha="0.65", font_option=regular))
+    fade_out_start = max(duration_s - 0.4, 0.0)
+    filters.append(f"fade=t=in:st=0:d=0.4,fade=t=out:st={fade_out_start:.3f}:d=0.4,format=yuv420p[v]")
+    return ",".join(filters)
+
+
+def build_audio_filter(timeline: list[dict[str, Any]], wav_inputs: int) -> tuple[str, int]:
+    """adelay каждого WAV в его слот + amix. Возвращает (граф, метка выхода)."""
+    parts: list[str] = []
+    labels: list[str] = []
+    for position, item in enumerate(timeline):
+        en_input = 1 + position * 2
+        ru_input = en_input + 1
+        for input_index, offset_ms in (
+            (en_input, item["start_ms"]),
+            (ru_input, item["start_ms"] + item["en_ms"]),
+        ):
+            label = f"a{input_index}"
+            # Без apad: бесконечный пад до amix(duration=longest) не даст закончить поток.
+            parts.append(f"[{input_index}:a]aresample=44100,adelay={offset_ms}|{offset_ms}[{label}]")
+            labels.append(f"[{label}]")
+    parts.append(f"{''.join(labels)}amix=inputs={wav_inputs}:duration=longest:normalize=0[a_mix]")
+    return ",".join(parts), wav_inputs
+
+
+def _run(command: list[str]) -> None:
+    print("+ " + " ".join(command), flush=True)
+    completed = subprocess.run(command, check=False)
+    if completed.returncode != 0:
+        raise RuntimeError(f"Команда завершилась с кодом {completed.returncode}: {command[0]} ...")
+
+
+def _segment_command(ffmpeg: str, *, duration_s: float, background: str, asset: Path,
+                     filter_graph: str, output: Path) -> list[str]:
+    return [
+        ffmpeg, "-y",
+        "-f", "lavfi", "-i", f"color=c={background}:s={VIDEO_W}x{VIDEO_H}:r={FPS}:d={duration_s:.3f}",
+        "-loop", "1", "-t", f"{duration_s:.3f}", "-i", str(asset),
+        "-filter_complex", filter_graph,
+        "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-r", str(FPS), str(output),
+    ]
+
+
+def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
+                 output_dir: Path, *, ffmpeg: str = "ffmpeg", subtitles_path: Path | None = None) -> Path:
+    lesson = json.loads(lesson_path.read_text(encoding="utf-8"))
+    errors = validate_lesson(lesson)
+    if errors:
+        raise ValueError("Данные урока не прошли проверку:\n- " + "\n- ".join(errors))
+    if shutil.which(ffmpeg) is None:
+        raise RuntimeError(
+            f"ffmpeg не найден ({ffmpeg}). На ubuntu-latest он предустановлен; "
+            "локально на телефоне его не ставим — рендер выполняется в GitHub Actions."
+        )
+    manifest = json.loads(audio_manifest_path.read_text(encoding="utf-8"))
+    timeline = build_timeline(lesson, manifest)
+    video_cfg = lesson["video"]
+    width = int(video_cfg["resolution"]["width"])
+    height = int(video_cfg["resolution"]["height"])
+    if (width, height) != (VIDEO_W, VIDEO_H):
+        raise ValueError(f"Шаблон рассчитан на {VIDEO_W}x{VIDEO_H}, в уроке {width}x{height}.")
+
+    bold = _font_option(FONT_CANDIDATES_BOLD)
+    regular = _font_option(FONT_CANDIDATES_REGULAR)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = output_dir / "_render_work"
+    text_dir = work_dir / "text"
+    text_dir.mkdir(parents=True, exist_ok=True)
+    segments_dir = work_dir / "segments"
+    segments_dir.mkdir(parents=True, exist_ok=True)
+
+    quiz_delay_ms = round(float(lesson["quiz"]["answer_delay_seconds"]) * 1000)
+    segment_paths: list[Path] = []
+    wav_paths: list[Path] = []
+    for item in timeline:
+        scene = item["scene_data"]
+        asset = find_asset(assets_dir, asset_id_for_scene(lesson, scene))
+        title, subtitle = display_for_scene(lesson, scene)
+        stem = f"scene_{item['index']:02d}_{scene['name']}"
+        title_file = text_dir / f"{stem}_title.txt"
+        subtitle_file = text_dir / f"{stem}_subtitle.txt"
+        title_file.write_text(title + "\n", encoding="utf-8")
+        subtitle_file.write_text(subtitle + "\n", encoding="utf-8")
+
+        quiz_files = None
+        quiz_ru_end_s = 0.0
+        quiz_answer_s = 0.0
+        if scene["name"] == "quiz":
+            options_file = text_dir / f"{stem}_options.txt"
+            answer_file = text_dir / f"{stem}_answer.txt"
+            options_file.write_text(wrap_text(" • ".join(lesson["quiz"]["options"]), 24) + "\n", encoding="utf-8")
+            answer = str(lesson["quiz"]["correct_answer"])
+            answer_file.write_text(
+                wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24) + "\n",
+                encoding="utf-8",
+            )
+            quiz_files = (options_file, answer_file)
+            quiz_ru_end_s = (item["en_ms"] + item["ru_ms"]) / 1000
+            quiz_answer_s = quiz_ru_end_s + quiz_delay_ms / 1000
+
+        background = SCENE_BACKGROUNDS[(item["index"] - 1) % len(SCENE_BACKGROUNDS)]
+        duration_s = item["slot_ms"] / 1000
+        # Заголовок из одной-двух коротких строк крупнее, длинные фразы — мельче.
+        graph = build_segment_filter(
+            duration_s=duration_s,
+            title_file=title_file, subtitle_file=subtitle_file,
+            quiz_files=quiz_files, quiz_ru_end_s=quiz_ru_end_s, quiz_answer_s=quiz_answer_s,
+            bold=bold, regular=regular,
+            title_fontsize=fontsize_for(title, short=150, medium=108, long=74),
+            subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
+        )
+        segment = segments_dir / f"{stem}.mp4"
+        _run(_segment_command(
+            ffmpeg, duration_s=duration_s, background=background, asset=asset,
+            filter_graph=graph, output=segment,
+        ))
+        segment_paths.append(segment)
+
+        for language in ("en", "ru"):
+            entry = manifest["scenes"][item["index"] - 1]["audio"][language]
+            wav = audio_manifest_path.parent / entry["file"]
+            if not wav.is_file():
+                raise FileNotFoundError(f"Не найден WAV из манифеста: {wav}")
+            wav_paths.append(wav)
+
+    concat_list = work_dir / "segments.txt"
+    concat_list.write_text(
+        "".join(f"file '{path.resolve()}'\n" for path in segment_paths), encoding="utf-8")
+
+    video_only = work_dir / "video_only.mp4"
+    _run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
+          "-c", "copy", str(video_only)])
+
+    total_s = sum(item["slot_ms"] for item in timeline) / 1000
+    audio_graph, _ = build_audio_filter(timeline, len(wav_paths))
+    audio_graph += f"[a_mix]apad,atrim=0:{total_s:.3f},aresample=44100[aout]"
+
+    lesson_id = int(lesson["lesson_id"])
+    letter = str(lesson["letter"])
+    output_path = output_dir / f"lesson_{lesson_id:03d}_{letter}.mp4"
+    command = [ffmpeg, "-y", "-i", str(video_only)]
+    for wav in wav_paths:
+        command += ["-i", str(wav)]
+    subs = subtitles_path or (output_dir / "subtitles.srt")
+    has_subs = subs.is_file()
+    if has_subs:
+        command += ["-i", str(subs)]
+    command += ["-filter_complex", audio_graph, "-map", "0:v", "-map", "[aout]"]
+    if has_subs:
+        command += ["-map", f"{1 + len(wav_paths)}:s"]
+    command += [
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", "44100",
+    ]
+    if has_subs:
+        command += ["-c:s", "mov_text"]
+    command += ["-metadata", f"title={lesson['youtube']['title']}", str(output_path)]
+    _run(command)
+
+    thumbnail = output_dir / f"thumbnail_{letter}.jpg"
+    _run([ffmpeg, "-y", "-ss", "1", "-i", str(output_path), "-frames:v", "1", str(thumbnail)])
+    return output_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Собрать MP4 урока (Python + FFmpeg).")
+    parser.add_argument("lesson", type=Path)
+    parser.add_argument("--audio-manifest", type=Path, required=True)
+    parser.add_argument("--assets-dir", type=Path, default=Path("assets"))
+    parser.add_argument("--output-dir", type=Path, default=Path("output/lesson_001_A"))
+    parser.add_argument("--subtitles", type=Path, default=None)
+    parser.add_argument("--ffmpeg", default="ffmpeg")
+    args = parser.parse_args()
+    try:
+        output = render_video(
+            args.lesson, args.audio_manifest, args.assets_dir, args.output_dir,
+            ffmpeg=args.ffmpeg, subtitles_path=args.subtitles,
+        )
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError, KeyError) as exc:
+        print(f"Ошибка сборки видео: {exc}", file=sys.stderr)
+        return 1
+    print(f"Видео создано: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

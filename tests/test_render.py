@@ -1,0 +1,131 @@
+import json
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+
+from english_daily_generator.asset_art import ASSETS, draw_apple
+from english_daily_generator.metadata import build_timeline
+from english_daily_generator.render import (
+    asset_id_for_scene,
+    build_audio_filter,
+    build_segment_filter,
+    display_for_scene,
+    find_asset,
+    wrap_text,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+LESSON = json.loads((ROOT / "lessons" / "lesson_001_A.json").read_text(encoding="utf-8"))
+
+
+def fake_manifest(lesson, en_ms=1000, ru_ms=1200):
+    return {
+        "scenes": [
+            {
+                "scene": index,
+                "name": scene["name"],
+                "audio": {
+                    "en": {"text": scene["english"], "duration_seconds": en_ms / 1000},
+                    "ru": {"text": scene["russian"], "duration_seconds": ru_ms / 1000},
+                },
+            }
+            for index, scene in enumerate(lesson["scenes"], start=1)
+        ]
+    }
+
+
+class RenderTest(unittest.TestCase):
+    def test_wrap_text(self):
+        wrapped = wrap_text("Hello! Let's learn English! This is the letter A.", 12)
+        self.assertTrue(all(len(line) <= 12 for line in wrapped.splitlines()))
+
+    def test_display_word_scene(self):
+        title, subtitle = display_for_scene(LESSON, LESSON["scenes"][1])
+        self.assertEqual(title, "Apple")
+        self.assertIn("Яблоко", subtitle)
+
+    def test_display_intro_and_quiz(self):
+        title, _ = display_for_scene(LESSON, LESSON["scenes"][0])
+        self.assertEqual(title, "Aa")
+        title, _ = display_for_scene(LESSON, LESSON["scenes"][6])
+        self.assertIn("What does apple mean?", title.replace("\n", " "))
+
+    def test_asset_mapping_covers_all_scenes(self):
+        for scene in LESSON["scenes"]:
+            asset_id = asset_id_for_scene(LESSON, scene)
+            self.assertIn(asset_id, ASSETS)
+
+    def test_find_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "objects"
+            root.mkdir()
+            (root / "apple.png").write_bytes(b"x")
+            self.assertEqual(find_asset(Path(tmp), "apple"), root / "apple.png")
+            with self.assertRaises(FileNotFoundError):
+                find_asset(Path(tmp), "ant")
+
+    def test_timeline_uses_manifest_and_quiz_delay(self):
+        timeline = build_timeline(LESSON, fake_manifest(LESSON))
+        self.assertEqual(len(timeline), 8)
+        quiz = timeline[6]
+        quiz_delay_ms = int(LESSON["quiz"]["answer_delay_seconds"] * 1000)
+        # Слот викторины не короче en + ru + пауза + время на ответ.
+        self.assertGreaterEqual(quiz["slot_ms"], quiz["en_ms"] + quiz["ru_ms"] + quiz_delay_ms + 2000)
+        starts = [item["start_ms"] for item in timeline]
+        self.assertEqual(starts, sorted(starts))
+        self.assertEqual(starts[0], 0)
+
+    def test_timeline_rejects_mismatched_manifest_text(self):
+        manifest = fake_manifest(LESSON)
+        manifest["scenes"][0]["audio"]["en"]["text"] = "другой текст"
+        with self.assertRaises(ValueError):
+            build_timeline(LESSON, manifest)
+
+    def test_segment_filter_quiz_timing(self):
+        graph = build_segment_filter(
+            duration_s=10.0,
+            title_file=Path("t.txt"), subtitle_file=Path("s.txt"),
+            quiz_files=(Path("o.txt"), Path("a.txt")),
+            quiz_ru_end_s=2.2, quiz_answer_s=5.2,
+            bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
+        )
+        self.assertIn("between(t,2.200,5.200)", graph)
+        self.assertIn("gte(t,5.200)", graph)
+        self.assertIn("lt(t,2.200)", graph)  # русский текст не перекрывает варианты
+        self.assertIn("fade=t=in", graph)
+
+    def test_audio_filter_offsets(self):
+        timeline = build_timeline(LESSON, fake_manifest(LESSON))
+        graph, _ = build_audio_filter(timeline, 16)
+        self.assertIn("amix=inputs=16", graph)
+        self.assertIn(f"adelay={timeline[1]['start_ms']}|{timeline[1]['start_ms']}", graph)
+        ru_offset = timeline[0]["start_ms"] + timeline[0]["en_ms"]
+        self.assertIn(f"adelay={ru_offset}|{ru_offset}", graph)
+
+    def test_asset_generator_produces_valid_png(self):
+        data = draw_apple().to_png_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        self.assertEqual((width, height), (1024, 1024))
+
+    def test_registry_matches_files_on_disk(self):
+        registry = json.loads((ROOT / "assets" / "registry.json").read_text(encoding="utf-8"))
+        entries = registry["assets"]
+        ids = [entry["id"] for entry in entries]
+        self.assertEqual(len(ids), len(set(ids)))
+        registered_paths = {entry["path"] for entry in entries}
+        for entry in entries:
+            self.assertTrue((ROOT / entry["path"]).is_file(), entry["path"])
+            self.assertIn(entry["id"], ASSETS)
+        on_disk = {
+            str(path.relative_to(ROOT))
+            for path in (ROOT / "assets" / "objects").glob("*.png")
+        }
+        self.assertEqual(registered_paths, on_disk)
+        for word in LESSON["words"]:
+            self.assertIn(word["image"], ids)
+
+
+if __name__ == "__main__":
+    unittest.main()

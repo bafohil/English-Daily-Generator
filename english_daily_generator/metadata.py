@@ -194,6 +194,30 @@ def _build_manifest_subtitles(
     return "\n".join(blocks)
 
 
+def build_timeline(
+    lesson: dict[str, Any],
+    audio_manifest: dict[str, Any],
+    total_seconds: float | None = None,
+) -> list[dict[str, Any]]:
+    """Публичный таймлайн по манифесту: слоты сцен и длительности en/ru в мс."""
+    durations = _manifest_audio(lesson, audio_manifest)
+    slots = _manifest_scene_slots(lesson, durations, total_seconds)
+    timeline: list[dict[str, Any]] = []
+    cursor = 0
+    for index, (scene, audio, slot_ms) in enumerate(zip(lesson["scenes"], durations, slots), start=1):
+        timeline.append({
+            "index": index,
+            "name": scene["name"],
+            "scene_data": scene,
+            "slot_ms": slot_ms,
+            "en_ms": audio["en"],
+            "ru_ms": audio["ru"],
+            "start_ms": cursor,
+        })
+        cursor += slot_ms
+    return timeline
+
+
 def build_subtitles(
     lesson: dict[str, Any],
     total_seconds: float | None = None,
