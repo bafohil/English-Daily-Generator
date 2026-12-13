@@ -36,19 +36,36 @@ IPA_SPOKEN_REPLACEMENTS = {
 
 
 def _clean_spoken_punctuation(text: str) -> str:
+    text = re.sub(r",(?=\s*[.!?])", "", text)
     text = re.sub(r"\s+([,.!?])", r"\1", text)
-    text = re.sub(r"([,.!?])\s*([,.!?])", r"\1", text)
+    text = re.sub(r"([,.!?])\s*([,.!?])", r"\2", text)
     text = re.sub(r"\s{2,}", " ", text).strip()
-    return text.rstrip(":").strip() if text.endswith(":") else text
+    return text.rstrip(":,").strip()
 
 
 def spoken_text_for_scene(lesson: dict[str, Any], scene: dict[str, Any], language: str) -> str:
     """Текст именно для TTS (не экранный): без IPA-слэшей и чужого алфавита."""
     field = "english" if language == "en" else "russian"
     text = str(scene.get(field, "")).strip()
-    for ipa, spoken in IPA_SPOKEN_REPLACEMENTS.items():
-        text = text.replace(ipa, spoken)
-    text = re.sub(r"/[^/\s][^/]*/", "", text)
+    words = [w for w in lesson.get("words", []) if isinstance(w, dict) and w.get("word")]
+    first_word = str(words[0]["word"]).lower() if words else ""
+    letter_ipa = str(lesson.get("letter_name", {}).get("ipa", ""))
+    letter = str(lesson.get("letter", "")).lower()
+
+    def replace_ipa(match: re.Match[str]) -> str:
+        segment = match.group(0)
+        if segment in IPA_SPOKEN_REPLACEMENTS:
+            return IPA_SPOKEN_REPLACEMENTS[segment]
+        inner = segment.strip("/")
+        # Название буквы и короткие фонемы озвучиваем примером первого слова:
+        # /b/ -> «b as in bee», чтобы TTS не читал слэши и символы IPA.
+        if first_word and ((segment == letter_ipa and letter) or len(inner) == 1):
+            ascii_letters = [ch for ch in inner if ch.isascii() and ch.isalpha()]
+            if ascii_letters:
+                return f"{ascii_letters[0]} as in {first_word}"
+        return ""
+
+    text = re.sub(r"/[^/\s][^/]*/", replace_ipa, text)
     if language == "en":
         # Кириллические слова в английской дорожке заменяем переводами из
         # урока (яблоко -> apple), остаток кириллицы вырезаем: иначе

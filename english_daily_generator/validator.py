@@ -132,10 +132,25 @@ def validate_lesson(data: Any, resources_dir: Path | None = None) -> list[str]:
             if all(isinstance(image, str) for image in images) and len(set(images)) != 3:
                 errors.append("Идентификаторы иллюстраций трёх слов должны быть уникальными.")
 
+    # Ожидаемые сцены выводятся из слов урока (intro, три слова, звук,
+    # пример, викторина, финал), а не из константы урока A.
+    expected_scenes = EXPECTED_SCENES
+    if len(valid_words) == 3 and all(
+        isinstance(word.get("word"), str) and word["word"].strip() for word in valid_words
+    ):
+        expected_scenes = [
+            "intro",
+            *[str(word["word"]).strip().lower() for word in valid_words],
+            "target_sound",
+            "example",
+            "quiz",
+            "ending",
+        ]
+
     scenes = data["scenes"]
     valid_scenes: list[dict[str, Any]] = []
-    if not isinstance(scenes, list) or len(scenes) != len(EXPECTED_SCENES):
-        errors.append(f"scenes должен содержать ровно {len(EXPECTED_SCENES)} сцен.")
+    if not isinstance(scenes, list) or len(scenes) != len(expected_scenes):
+        errors.append(f"scenes должен содержать ровно {len(expected_scenes)} сцен.")
     else:
         actual_names: list[str] = []
         for index, scene in enumerate(scenes, start=1):
@@ -152,10 +167,10 @@ def validate_lesson(data: Any, resources_dir: Path | None = None) -> list[str]:
                 actual_names.append(name)
             for field in ("english", "russian", "visual"):
                 _required_text(scene, field, f"Сцена №{index}", errors)
-        if len(valid_scenes) == len(EXPECTED_SCENES) and actual_names != EXPECTED_SCENES:
-            errors.append("Порядок сцен должен быть: " + ", ".join(EXPECTED_SCENES) + ".")
+        if len(valid_scenes) == len(expected_scenes) and actual_names != expected_scenes:
+            errors.append("Порядок сцен должен быть: " + ", ".join(expected_scenes) + ".")
 
-    if len(valid_scenes) == len(EXPECTED_SCENES):
+    if len(valid_scenes) == len(expected_scenes):
         for index, word in enumerate(valid_words, start=1):
             if index < 4 and isinstance(word.get("word"), str):
                 spoken = valid_scenes[index].get("english", "")

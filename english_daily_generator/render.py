@@ -28,9 +28,6 @@ FPS = 30
 
 SCENE_ASSETS = {
     "intro": "blocks",
-    "target_sound": "apple",  # звук /æ/ показываем на слове apple, а не на кубиках intro
-    "example": "apple_tree",
-    "quiz": "apple",
     "ending": "trophy",
 }
 
@@ -74,10 +71,25 @@ def find_asset(assets_dir: Path, asset_id: str) -> Path:
 
 def asset_id_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> str:
     name = scene["name"]
+    words = [w for w in lesson.get("words", []) if isinstance(w, dict) and w.get("image")]
+    first_word_image = str(words[0]["image"]) if words else None
+    # Звук и викторина привязаны к первому слову урока (A: apple, B: bee и т.д.).
+    if name in ("target_sound", "quiz") and first_word_image:
+        return first_word_image
+    if name == "example":
+        # У урока A под предложение есть отдельный ассет яблони; у остальных
+        # картинка слова, упомянутого в предложении примера (B: banana).
+        if str(lesson.get("letter", "")).upper() == "A":
+            return "apple_tree"
+        example_text = str(scene.get("english", "")).casefold()
+        for word in words:
+            if str(word.get("word", "")).casefold() in example_text:
+                return str(word["image"])
+        return first_word_image or "blocks"
     if name in SCENE_ASSETS:
         return SCENE_ASSETS[name]
-    for word in lesson.get("words", []):
-        if isinstance(word, dict) and str(word.get("word", "")).lower() == name:
+    for word in words:
+        if str(word.get("word", "")).lower() == name:
             return str(word["image"])
     raise ValueError(f"Неизвестно, какой ассет нужен сцене {name}.")
 

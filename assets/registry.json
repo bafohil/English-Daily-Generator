@@ -51,6 +51,33 @@
       "used_by": [
         "scene ending"
       ]
+    },
+    {
+      "id": "bee",
+      "path": "assets/objects/bee.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_002_B.json words[0].image",
+        "scene target_sound",
+        "scene quiz"
+      ]
+    },
+    {
+      "id": "banana",
+      "path": "assets/objects/banana.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_002_B.json words[1].image",
+        "scene example"
+      ]
+    },
+    {
+      "id": "ball",
+      "path": "assets/objects/ball.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_002_B.json words[2].image"
+      ]
     }
   ]
 }

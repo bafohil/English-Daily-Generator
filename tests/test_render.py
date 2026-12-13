@@ -16,6 +16,7 @@ from english_daily_generator.render import (
     sanitize_display_text,
     wrap_text,
 )
+from english_daily_generator.validator import validate_lesson
 
 ROOT = Path(__file__).resolve().parent.parent
 LESSON = json.loads((ROOT / "lessons" / "lesson_001_A.json").read_text(encoding="utf-8"))
@@ -69,6 +70,15 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(title, "Aa")
         title, _ = display_for_scene(LESSON, LESSON["scenes"][6])
         self.assertIn("What does apple mean?", title.replace("\n", " "))
+
+    def test_lesson_b_validates_and_maps_assets(self):
+        lesson_b = json.loads((ROOT / "lessons" / "lesson_002_B.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_lesson(lesson_b, ROOT / "assets" / "objects"), [])
+        by_name = {scene["name"]: scene for scene in lesson_b["scenes"]}
+        self.assertEqual(asset_id_for_scene(lesson_b, by_name["target_sound"]), "bee")
+        self.assertEqual(asset_id_for_scene(lesson_b, by_name["quiz"]), "bee")
+        self.assertEqual(asset_id_for_scene(lesson_b, by_name["example"]), "banana")
+        self.assertEqual(asset_id_for_scene(lesson_b, by_name["ball"]), "ball")
 
     def test_asset_mapping_covers_all_scenes(self):
         for scene in LESSON["scenes"]:

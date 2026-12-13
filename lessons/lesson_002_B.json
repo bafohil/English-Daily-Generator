@@ -1,0 +1,141 @@
+{
+  "lesson_id": 2,
+  "day": 2,
+  "total_days": 26,
+  "letter": "B",
+  "lowercase": "b",
+  "title": "The Letter B",
+  "language": "en-US",
+  "translation_language": "ru-RU",
+  "letter_name": {
+    "ipa": "/biː/",
+    "russian_hint": "би"
+  },
+  "target_sound": {
+    "ipa": "/b/",
+    "description_ru": "Звонкий согласный звук в начале слов bee, banana и ball; губы приоткрыты, голос включён"
+  },
+  "words": [
+    {
+      "word": "Bee",
+      "ipa": "/biː/",
+      "russian_hint": "би",
+      "translation": "Пчела",
+      "image": "bee"
+    },
+    {
+      "word": "Banana",
+      "ipa": "/bəˈnɑːnə/",
+      "russian_hint": "бэ-на́-на",
+      "translation": "Банан",
+      "image": "banana"
+    },
+    {
+      "word": "Ball",
+      "ipa": "/bɔːl/",
+      "russian_hint": "бол",
+      "translation": "Мяч",
+      "image": "ball"
+    }
+  ],
+  "example": {
+    "english": "A banana is yellow.",
+    "ipa": "/ə bəˈnɑːnə ɪz ˈjeləʊ/",
+    "russian_hint": "Э бэ-на́-на из йе́л-оу",
+    "translation": "Банан жёлтый."
+  },
+  "quiz": {
+    "question": "What does banana mean?",
+    "options": [
+      "Яблоко",
+      "Банан",
+      "Мяч"
+    ],
+    "correct_answer": "Банан",
+    "answer_delay_seconds": 3
+  },
+  "ending": {
+    "english": "Banana means банан! Great job! See you next time!",
+    "russian": "Banana означает банан! Отличная работа! До встречи на следующем уроке!"
+  },
+  "video": {
+    "target_duration_seconds": {
+      "min": 55,
+      "max": 60
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920
+    },
+    "aspect_ratio": "9:16",
+    "fps": 30,
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 44100,
+    "burned_in_subtitles": true,
+    "music_enabled": false
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "name": "intro",
+      "english": "Hello! Let's learn English! This is the letter B. Its name is B, /biː/.",
+      "russian": "Привет! Давай учить английский! Это буква B. Её название произносится как БИ.",
+      "visual": "large_letter_Bb_and_lesson_title"
+    },
+    {
+      "scene": 2,
+      "name": "bee",
+      "english": "Bee!",
+      "russian": "Пчела!",
+      "visual": "bee_3d_word_card"
+    },
+    {
+      "scene": 3,
+      "name": "banana",
+      "english": "Banana!",
+      "russian": "Банан!",
+      "visual": "banana_3d_word_card"
+    },
+    {
+      "scene": 4,
+      "name": "ball",
+      "english": "Ball!",
+      "russian": "Мяч!",
+      "visual": "ball_3d_word_card"
+    },
+    {
+      "scene": 5,
+      "name": "target_sound",
+      "english": "Listen: /b/, /b/, /b/.",
+      "russian": "Послушай внимательно этот звук.",
+      "visual": "letter_B_target_sound"
+    },
+    {
+      "scene": 6,
+      "name": "example",
+      "english": "A banana is yellow.",
+      "russian": "Банан жёлтый.",
+      "visual": "banana_sentence"
+    },
+    {
+      "scene": 7,
+      "name": "quiz",
+      "english": "What does banana mean?",
+      "russian": "Что означает слово Banana?",
+      "visual": "quiz_with_three_options"
+    },
+    {
+      "scene": 8,
+      "name": "ending",
+      "english": "Banana means банан! Great job! See you next time!",
+      "russian": "Banana означает банан! Отличная работа! До встречи на следующем уроке!",
+      "visual": "positive_ending_card"
+    }
+  ],
+  "youtube": {
+    "title": "Learn English ABC! Letter B | Bee, Banana, Ball",
+    "description": "Welcome to English Daily!\n\nToday we learn the letter B, three new English words and another simple sentence.\n\nBee = Пчела\nBanana = Банан\nBall = Мяч\n\nLearn English step by step with us!\n\nУчим английский алфавит для детей с нуля: буква B, слова bee, banana и ball (пчела, банан, мяч) и предложение на английском. Одна буква — одно короткое видео каждый день.\n\n#LearnEnglish #EnglishAlphabet #LetterB #EnglishForBeginners #KidsLearning #LearnABC #учиманглийский #английскийдлядетей #Shorts"
+  }
+}

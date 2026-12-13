@@ -23,8 +23,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Проверить JSON эталонного урока
-        run: python -m english_daily_generator.validator lessons/lesson_001_A.json
+      - name: Проверить JSON всех уроков и наличие картинок
+        run: |
+          for lesson_file in lessons/*.json; do
+            python -m english_daily_generator.validator "$lesson_file" --resources-dir assets/objects
+          done
 
       - name: Запустить автоматические тесты
         run: python -m unittest discover -s tests -v
