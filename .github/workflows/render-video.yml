@@ -27,18 +27,52 @@ on:
       - '.github/workflows/render-video.yml'
   workflow_dispatch:
     inputs:
-      lesson_file:
-        description: 'Файл урока (например, lessons/lesson_002_B.json)'
+      letter:
+        description: 'Буква урока одной буквой (например, B). Пусто = следующий по очереди после progress.json'
         required: false
-        default: 'lessons/lesson_001_A.json'
+        default: ''
+        type: string
+      count:
+        description: 'Сколько следующих по алфавиту уроков собрать за запуск (1-5), если буква пустая'
+        required: false
+        default: '1'
         type: string
 
 permissions:
   contents: read
 
 jobs:
+  select:
+    name: Выбор урока по букве или очереди
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+      - name: Настроить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Выбрать уроки
+        id: select
+        env:
+          INPUT_LETTER: ${{ inputs.letter }}
+          INPUT_COUNT: ${{ inputs.count }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            echo 'matrix={"lesson_file":["lessons/lesson_001_A.json"]}' >> "$GITHUB_OUTPUT"
+          else
+            python -m english_daily_generator.queue --letter "$INPUT_LETTER" --count "${INPUT_COUNT:-1}" --format matrix >> "$GITHUB_OUTPUT"
+          fi
+
   render-video:
     name: Озвучка и рендер MP4 урока
+    needs: select
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -53,7 +87,7 @@ jobs:
       - name: Определить параметры урока
         id: lesson
         env:
-          LESSON_FILE_INPUT: ${{ inputs.lesson_file }}
+          LESSON_FILE_INPUT: ${{ matrix.lesson_file }}
         run: |
           LESSON_FILE="${LESSON_FILE_INPUT:-lessons/lesson_001_A.json}"
           test -f "$LESSON_FILE"
