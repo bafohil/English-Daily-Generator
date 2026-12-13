@@ -163,7 +163,7 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
     # Лейблы обязательны: цепочка после [base] не подхватится без входных меток.
     parts = [
         "[1:v]scale=980:980:force_original_aspect_ratio=decrease[img]",
-        "[0:v]noise=alls=5:allf=t[bg]",
+        "[0:v]noise=alls=6:allf=u[bg]",  # усреднённое зерно: текстура бумаги без убийства сжатия
         "[bg][img]overlay=(W-w)/2:170[base]",
     ]
     previous = "base"
@@ -210,7 +210,7 @@ def _segment_command(ffmpeg: str, *, duration_s: float, background: str, asset: 
         "-f", "lavfi", "-i", f"color=c={background}:s={VIDEO_W}x{VIDEO_H}:r={FPS}:d={duration_s:.3f}",
         "-loop", "1", "-t", f"{duration_s:.3f}", "-i", str(asset),
         "-filter_complex", filter_graph,
-        "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-map", "[v]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
         "-r", str(FPS), str(output),
     ]
 
