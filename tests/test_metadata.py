@@ -120,6 +120,20 @@ class MetadataTests(unittest.TestCase):
             self.assertEqual(previous[1], current[0])
         self.assertEqual(cues[-1][1], 57_500)
 
+    def test_manifest_accepts_spoken_tts_text_without_ipa(self):
+        # Манифест после правки TTS хранит озвученный текст (без слэшей/IPA,
+        # для en — без кириллицы); metadata обязана его принимать.
+        from english_daily_generator.audio import spoken_text_for_scene
+
+        manifest = self.make_manifest()
+        for scene_data, manifest_scene in zip(self.lesson["scenes"], manifest["scenes"]):
+            for language, field in (("en", "english"), ("ru", "russian")):
+                manifest_scene["audio"][language]["text"] = spoken_text_for_scene(
+                    self.lesson, scene_data, language
+                )
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=manifest))
+        self.assertEqual(cues[-1][1], 57_500)
+
     def test_manifest_rejects_scene_order_mismatch(self):
         manifest = self.make_manifest()
         manifest["scenes"][0]["name"] = "wrong"

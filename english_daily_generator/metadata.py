@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from english_daily_generator.audio import spoken_text_for_scene
 from english_daily_generator.validator import validate_lesson
 
 # Минимум времени показа правильного ответа викторины после паузы-обдумывания:
@@ -99,7 +100,14 @@ def _manifest_audio(lesson: dict[str, Any], audio_manifest: dict[str, Any]) -> l
             if not math.isfinite(duration) or duration <= 0:
                 raise ValueError(f"Длительность {language} для сцены {index} должна быть положительной.")
             manifest_text = item.get("text")
-            if not isinstance(manifest_text, str) or manifest_text.strip() != scene[lesson_field].strip():
+            # Манифест хранит именно озвученный TTS-текст (без IPA-слэшей и,
+            # для en, без кириллицы); старые манифесты с экранным текстом
+            # сцены тоже принимаем для совместимости.
+            expected_texts = {
+                scene[lesson_field].strip(),
+                spoken_text_for_scene(lesson, scene, language),
+            }
+            if not isinstance(manifest_text, str) or manifest_text.strip() not in expected_texts:
                 raise ValueError(
                     f"Текст дорожки {language} в сцене {index} не совпадает с текущим JSON урока."
                 )

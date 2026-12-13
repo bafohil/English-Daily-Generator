@@ -50,6 +50,14 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Аллигатор", cleaned)
         self.assertIn("æ", cleaned)  # базовые IPA-символы не трогаем
 
+    def test_sanitize_display_text_removes_invisible_control_chars(self):
+        cleaned = sanitize_display_text("слово\u00a0\u200b\tдругое\r\nтретья\ufeff строка   \n")
+        for ch in ("\u00a0", "\u200b", "\t", "\r", "\ufeff"):
+            self.assertNotIn(ch, cleaned)
+        self.assertNotIn("   \n", cleaned)  # хвостовые пробелы в конце строк срезаны
+        self.assertIn("слово другое", cleaned)
+        self.assertIn("третья строка", cleaned)
+
     def test_display_word_scene(self):
         title, subtitle = display_for_scene(LESSON, LESSON["scenes"][1])
         self.assertEqual(title, "Apple")
@@ -103,6 +111,8 @@ class RenderTest(unittest.TestCase):
             bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
         )
         self.assertIn("fontsize=48", graph)  # ответ уменьшен, чтобы не вылезал за экран
+        self.assertIn(":y=1510:", graph)  # плашка ответа ниже заголовка, без перекрытия
+        self.assertIn(":y=1150:", graph)  # заголовок викторины поднят выше обычного
         self.assertIn("between(t,2.200,5.200)", graph)
         self.assertIn("gte(t,5.200)", graph)
         self.assertIn("lt(t,2.200)", graph)  # русский текст не перекрывает варианты

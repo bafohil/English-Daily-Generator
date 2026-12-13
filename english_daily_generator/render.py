@@ -83,15 +83,29 @@ def asset_id_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> str:
 
 
 def sanitize_display_text(text: str) -> str:
-    """Убрать с экрана символы, которые шрифт/рендер может показать квадратом.
+    """Оставить для экрана только обычные символы и переносы строк.
 
-    Комбинирующие диакритики (например, U+032C под «t» в IPA Alligator)
-    часть окружений рисует отдельным чёрным квадратиком; разделитель «•»
-    и знак ударения «ˈ» заменяем на обычные ASCII. Сам JSON урока и SRT
-    при этом не меняются — чистка только для экранного текста.
+    Убираем невидимые управляющие символы (\r, \t, zero-width, BOM, ...)
+    и combining-диакритики (например, U+032C под «t» в IPA Alligator):
+    шрифт/рендер показывает их пустыми прямоугольниками в концах строк.
+    Любые нестандартные пробелы превращаем в обычный пробел, разделитель
+    «•» и ударение «ˈ» — в ASCII. Сам JSON урока и SRT не меняются —
+    чистка только для экранного текста; строки дополнительно rstripped.
     """
-    cleaned = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
-    return cleaned.replace("•", "|").replace("ˈ", "'")
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
+    kept: list[str] = []
+    for ch in text:
+        category = unicodedata.category(ch)
+        if ch == "\n":
+            kept.append(ch)
+        elif category == "Zs":  # любые пробелы кроме обычного -> обычный
+            kept.append(" ")
+        elif category in ("Mn", "Me", "Cc", "Cf", "Co", "Cn"):
+            continue
+        else:
+            kept.append(ch)
+    cleaned = "".join(kept).replace("•", "|").replace("ˈ", "'")
+    return "\n".join(re.sub(r" {2,}", " ", line.strip()) for line in cleaned.split("\n"))
 
 
 def wrap_text(text: str, width: int) -> str:
@@ -153,8 +167,9 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
                          quiz_answer_s: float, bold: str, regular: str,
                          title_fontsize: int = 140, subtitle_fontsize: int = 54,
                          answer_fontsize: int = 80) -> str:
+    title_y = 1150 if quiz_files is not None else 1180
     drawtexts = [
-        _drawtext(title_file, fontsize=title_fontsize, y=1180, color=INK, alpha="0.85", font_option=bold),
+        _drawtext(title_file, fontsize=title_fontsize, y=title_y, color=INK, alpha="0.85", font_option=bold),
     ]
     if quiz_files is not None:
         options_file, answer_file = quiz_files
@@ -168,8 +183,10 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
             options_file, fontsize=66, y=1520, color=INK, alpha="0.9",
             font_option=regular, enable=f"between(t,{ru_end},{ans})",
         ))
+        # Ответ ниже заголовка и на месте вариантов (варианты к этому моменту
+        # уже скрыты): раньше плашка ответа перекрывала низ заголовка.
         drawtexts.append(_drawtext(
-            answer_file, fontsize=answer_fontsize, y=1400, color="0x3E6B34", alpha="0.95",
+            answer_file, fontsize=answer_fontsize, y=1510, color="0x3E6B34", alpha="0.95",
             font_option=bold, enable=f"gte(t,{ans})",
         ))
     else:
@@ -296,7 +313,10 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
             title_file=title_file, subtitle_file=subtitle_file,
             quiz_files=quiz_files, quiz_ru_end_s=quiz_ru_end_s, quiz_answer_s=quiz_answer_s,
             bold=bold, regular=regular,
-            title_fontsize=fontsize_for(title, short=150, medium=108, long=74),
+            title_fontsize=min(
+                fontsize_for(title, short=150, medium=108, long=74),
+                92 if scene["name"] == "quiz" else 10_000,
+            ),
             subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
             answer_fontsize=answer_fontsize,
         )
