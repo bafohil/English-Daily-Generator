@@ -26,7 +26,7 @@
 
 ## Реализовано / не реализовано
 
-- Есть: `validator.py`, `audio.py` (Piper), `metadata.py` (описание + SRT), `render.py` (MP4 через FFmpeg), `asset_art.py` (программная генерация картинок), `assets/objects/*.png` + `assets/registry.json`, тесты, три workflow (`validate`, `generate-audio`, `render-video`). Пока нет: Telegram-доставки и единого production-workflow JSON→Telegram. Качество голосов прослушиванием человеком не подтверждено; готовое видео на телефоне не проверено.
+- Есть: `validator.py`, `audio.py` (Piper), `metadata.py` (описание + SRT), `render.py` (MP4 через FFmpeg), `asset_art.py` (программная генерация картинок), `telegram.py` (отправка MP4 владельцу в Telegram), `assets/objects/*.png` + `assets/registry.json`, тесты, три workflow (`validate`, `generate-audio`, `render-video`). Пока нет: единого production-workflow JSON→Telegram одной кнопкой (рендер-workflow после merge сам запускается на push по путям) и живой проверки Telegram (нужны секреты владельца, см. `docs/TELEGRAM.md`). Готовое видео A владельцем просмотрено, озвучка оценена положительно.
 - Не генерировать остальные 25 уроков до приёмки эталона A. Данные урока (JSON) держать отдельно от кода шаблона; не хардкодить букву A и слова Apple/Ant/Alligator в шаблон.
 - Идея общей переиспользуемой библиотеки визуальных элементов в `ROADMAP.md` — только предложение, не утверждённая реализация: массово картинки не генерировать без решения владельца.
 - Видео: 1080×1920, 9:16, 30 FPS, MP4/H.264, AAC 44.1 kHz, встроенные субтитры, музыка выключена по умолчанию.

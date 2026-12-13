@@ -9,6 +9,7 @@ on:
       - 'english_daily_generator/audio.py'
       - 'english_daily_generator/metadata.py'
       - 'english_daily_generator/render.py'
+      - 'english_daily_generator/telegram.py'
       - 'english_daily_generator/asset_art.py'
       - 'english_daily_generator/validator.py'
       - '.github/workflows/render-video.yml'
@@ -20,6 +21,7 @@ on:
       - 'english_daily_generator/audio.py'
       - 'english_daily_generator/metadata.py'
       - 'english_daily_generator/render.py'
+      - 'english_daily_generator/telegram.py'
       - 'english_daily_generator/asset_art.py'
       - 'english_daily_generator/validator.py'
       - '.github/workflows/render-video.yml'
@@ -87,6 +89,19 @@ jobs:
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 output/lesson_001_A/lesson_001_A.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/lesson_001_A/lesson_001_A.mp4
           rm -rf output/lesson_001_A/_render_work
+
+      - name: Отправить готовое видео в Telegram владельцу
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Секреты Telegram не заданы (Settings -> Secrets and variables -> Actions) — отправка пропущена, артефакт будет загружен как обычно."
+            exit 0
+          fi
+          python -m english_daily_generator.telegram send \
+            --video output/lesson_001_A/lesson_001_A.mp4 \
+            --lesson lessons/lesson_001_A.json
 
       - name: Сохранить видео и материалы урока как артефакт GitHub Actions
         uses: actions/upload-artifact@v4
