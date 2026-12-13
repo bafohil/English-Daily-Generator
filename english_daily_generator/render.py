@@ -208,8 +208,8 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         raise ValueError("Данные урока не прошли проверку:\n- " + "\n- ".join(errors))
     if shutil.which(ffmpeg) is None:
         raise RuntimeError(
-            f"ffmpeg не найден ({ffmpeg}). На ubuntu-latest он предустановлен; "
-            "локально на телефоне его не ставим — рендер выполняется в GitHub Actions."
+            f"ffmpeg не найден ({ffmpeg}). В GitHub Actions его ставит workflow "
+            "(apt-get install -y ffmpeg); локально на телефоне не ставим."
         )
     manifest = json.loads(audio_manifest_path.read_text(encoding="utf-8"))
     timeline = build_timeline(lesson, manifest)

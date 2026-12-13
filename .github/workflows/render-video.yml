@@ -69,6 +69,11 @@ jobs:
         run: |
           python -m english_daily_generator.metadata lessons/lesson_001_A.json --audio-manifest output/lesson_001_A/audio_manifest.json --output-dir output/lesson_001_A
 
+      - name: Установить FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Собрать MP4 и обложку через FFmpeg
         run: |
           python -m english_daily_generator.render lessons/lesson_001_A.json \
