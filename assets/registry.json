@@ -2,11 +2,55 @@
   "version": 1,
   "note": "Все ассеты сгенерированы программно в этом репозитории (english_daily_generator/asset_art.py, чистый stdlib, плоские PNG с прозрачным фоном). Внешних стоковых изображений и чужих прав нет; картинки можно свободно использовать вместе с проектом. Регенерация: python -m english_daily_generator.asset_art assets/objects",
   "assets": [
-    {"id": "apple", "path": "assets/objects/apple.png", "type": "object", "used_by": ["lessons/lesson_001_A.json words[0].image", "scene quiz"]},
-    {"id": "ant", "path": "assets/objects/ant.png", "type": "object", "used_by": ["lessons/lesson_001_A.json words[1].image"]},
-    {"id": "alligator", "path": "assets/objects/alligator.png", "type": "object", "used_by": ["lessons/lesson_001_A.json words[2].image"]},
-    {"id": "blocks", "path": "assets/objects/blocks.png", "type": "scene", "used_by": ["scene intro", "scene target_sound"]},
-    {"id": "apple_tree", "path": "assets/objects/apple_tree.png", "type": "scene", "used_by": ["scene example"]},
-    {"id": "trophy", "path": "assets/objects/trophy.png", "type": "scene", "used_by": ["scene ending"]}
+    {
+      "id": "apple",
+      "path": "assets/objects/apple.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_001_A.json words[0].image",
+        "scene quiz",
+        "scene target_sound"
+      ]
+    },
+    {
+      "id": "ant",
+      "path": "assets/objects/ant.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_001_A.json words[1].image"
+      ]
+    },
+    {
+      "id": "alligator",
+      "path": "assets/objects/alligator.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_001_A.json words[2].image"
+      ]
+    },
+    {
+      "id": "blocks",
+      "path": "assets/objects/blocks.png",
+      "type": "scene",
+      "used_by": [
+        "scene intro"
+      ]
+    },
+    {
+      "id": "apple_tree",
+      "path": "assets/objects/apple_tree.png",
+      "type": "scene",
+      "used_by": [
+        "scene example"
+      ]
+    },
+    {
+      "id": "trophy",
+      "path": "assets/objects/trophy.png",
+      "type": "scene",
+      "used_by": [
+        "scene ending"
+      ]
+    }
   ]
 }

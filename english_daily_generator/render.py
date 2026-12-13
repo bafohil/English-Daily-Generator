@@ -28,7 +28,7 @@ FPS = 30
 
 SCENE_ASSETS = {
     "intro": "blocks",
-    "target_sound": "blocks",
+    "target_sound": "apple",  # звук /æ/ показываем на слове apple, а не на кубиках intro
     "example": "apple_tree",
     "quiz": "apple",
     "ending": "trophy",
