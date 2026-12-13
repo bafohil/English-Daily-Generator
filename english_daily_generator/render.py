@@ -137,7 +137,8 @@ def _drawtext(textfile: Path, *, fontsize: int, y: int, color: str, alpha: str,
 def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: Path,
                          quiz_files: tuple[Path, Path] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
-                         title_fontsize: int = 140, subtitle_fontsize: int = 54) -> str:
+                         title_fontsize: int = 140, subtitle_fontsize: int = 54,
+                         answer_fontsize: int = 80) -> str:
     drawtexts = [
         _drawtext(title_file, fontsize=title_fontsize, y=1180, color=INK, alpha="0.85", font_option=bold),
     ]
@@ -154,7 +155,7 @@ def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: 
             font_option=regular, enable=f"between(t,{ru_end},{ans})",
         ))
         drawtexts.append(_drawtext(
-            answer_file, fontsize=80, y=1400, color="0x3E6B34", alpha="0.95",
+            answer_file, fontsize=answer_fontsize, y=1400, color="0x3E6B34", alpha="0.95",
             font_option=bold, enable=f"gte(t,{ans})",
         ))
     else:
@@ -259,15 +260,16 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         quiz_files = None
         quiz_ru_end_s = 0.0
         quiz_answer_s = 0.0
+        answer_fontsize = 80
         if scene["name"] == "quiz":
             options_file = text_dir / f"{stem}_options.txt"
             answer_file = text_dir / f"{stem}_answer.txt"
             options_file.write_text(wrap_text(" • ".join(lesson["quiz"]["options"]), 24) + "\n", encoding="utf-8")
             answer = str(lesson["quiz"]["correct_answer"])
-            answer_file.write_text(
-                wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24) + "\n",
-                encoding="utf-8",
-            )
+            answer_text = wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24)
+            answer_file.write_text(answer_text + "\n", encoding="utf-8")
+            # Длинный ответ («Правильный ответ: Яблоко») крупным кеглем вылезал за экран.
+            answer_fontsize = fontsize_for(answer_text, short=76, medium=60, long=48)
             quiz_files = (options_file, answer_file)
             quiz_ru_end_s = (item["en_ms"] + item["ru_ms"]) / 1000
             quiz_answer_s = quiz_ru_end_s + quiz_delay_ms / 1000
@@ -282,6 +284,7 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
             bold=bold, regular=regular,
             title_fontsize=fontsize_for(title, short=150, medium=108, long=74),
             subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
+            answer_fontsize=answer_fontsize,
         )
         segment = segments_dir / f"{stem}.mp4"
         _run(_segment_command(
