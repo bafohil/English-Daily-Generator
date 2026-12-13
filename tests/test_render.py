@@ -105,11 +105,13 @@ class RenderTest(unittest.TestCase):
     def test_segment_filter_quiz_timing(self):
         graph = build_segment_filter(
             duration_s=10.0,
-            title_file=Path("t.txt"), subtitle_file=Path("s.txt"),
-            quiz_files=(Path("o.txt"), Path("a.txt")),
+            title_files=[Path("t0.txt"), Path("t1.txt")], subtitle_files=[Path("s.txt")],
+            quiz_files=([Path("o0.txt"), Path("o1.txt")], [Path("a0.txt"), Path("a1.txt")]),
             quiz_ru_end_s=2.2, quiz_answer_s=5.2, answer_fontsize=48,
             bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
         )
+        # По одному drawtext на строку: внутренний \n в textfile давал tofu-квадраты.
+        self.assertEqual(graph.count("drawtext="), 2 + 1 + 2 + 2)
         self.assertIn("fontsize=48", graph)  # ответ уменьшен, чтобы не вылезал за экран
         self.assertIn(":y=1510:", graph)  # плашка ответа ниже заголовка, без перекрытия
         self.assertIn(":y=1150:", graph)  # заголовок викторины поднят выше обычного
@@ -125,6 +127,18 @@ class RenderTest(unittest.TestCase):
         self.assertIn(f"adelay={timeline[1]['start_ms']}|{timeline[1]['start_ms']}", graph)
         ru_offset = timeline[0]["start_ms"] + timeline[0]["en_ms"]
         self.assertIn(f"adelay={ru_offset}|{ru_offset}", graph)
+
+    def test_target_sound_audio_is_russian_first(self):
+        timeline = build_timeline(LESSON, fake_manifest(LESSON))
+        target = timeline[4]
+        self.assertEqual(target["name"], "target_sound")
+        self.assertEqual(target["first_language"], "ru")
+        self.assertEqual(timeline[0]["first_language"], "en")
+        graph, _ = build_audio_filter(timeline, 16)
+        # Позиция 4 (0-based): en-вход 9, ru-вход 10; ru стартует сразу, en — после ru.
+        self.assertIn(f"[10:a]aresample=44100,adelay={target['start_ms']}|{target['start_ms']}", graph)
+        en_offset = target["start_ms"] + target["ru_ms"]
+        self.assertIn(f"[9:a]aresample=44100,adelay={en_offset}|{en_offset}", graph)
 
     def test_asset_generator_produces_valid_png(self):
         data = draw_apple().to_png_bytes()

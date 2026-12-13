@@ -162,35 +162,49 @@ def _drawtext(textfile: Path, *, fontsize: int, y: int, color: str, alpha: str,
     )
 
 
-def build_segment_filter(*, duration_s: float, title_file: Path, subtitle_file: Path,
-                         quiz_files: tuple[Path, Path] | None, quiz_ru_end_s: float,
+def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle_files: list[Path],
+                         quiz_files: tuple[list[Path], list[Path]] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
                          title_fontsize: int = 140, subtitle_fontsize: int = 54,
                          answer_fontsize: int = 80) -> str:
+    # Каждая строка текста — отдельный drawtext со своим файлом: внутренний
+    # перенос строки (\n) внутри textfile в этом FFmpeg рендерится пустым
+    # прямоугольником (tofu) в конце строки, что видно на кадрах сцен.
+    def lines(files: list[Path], *, fontsize: int, y: int, color: str, alpha: str,
+              font_option: str, enable: str | None = None) -> list[str]:
+        # Шаг строк = кегль + рамка плашки (boxborderw=22 x2) + зазор: иначе
+        # плашка следующей строки накрывает descenders (g, y) предыдущей.
+        step = fontsize + 50
+        return [
+            _drawtext(path, fontsize=fontsize, y=y + i * step, color=color,
+                      alpha=alpha, font_option=font_option, enable=enable)
+            for i, path in enumerate(files)
+        ]
+
+    # Длинный блок подписей (intro, 4 строки) поднимаем, чтобы не упирался в низ кадра.
+    subtitle_y = 1520
+    if len(subtitle_files) > 1:
+        block_bottom = (len(subtitle_files) - 1) * (subtitle_fontsize + 50) + subtitle_fontsize + 44
+        subtitle_y = min(subtitle_y, 1830 - block_bottom)
+
     title_y = 1150 if quiz_files is not None else 1180
-    drawtexts = [
-        _drawtext(title_file, fontsize=title_fontsize, y=title_y, color=INK, alpha="0.85", font_option=bold),
-    ]
+    drawtexts = lines(title_files, fontsize=title_fontsize, y=title_y, color=INK,
+                      alpha="0.85", font_option=bold)
     if quiz_files is not None:
-        options_file, answer_file = quiz_files
+        options_files, answer_files = quiz_files
         ru_end = f"{quiz_ru_end_s:.3f}"
         ans = f"{quiz_answer_s:.3f}"
-        drawtexts.append(_drawtext(
-            subtitle_file, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT, alpha="0.65",
-            font_option=regular, enable=f"lt(t,{ru_end})",
-        ))
-        drawtexts.append(_drawtext(
-            options_file, fontsize=66, y=1520, color=INK, alpha="0.9",
-            font_option=regular, enable=f"between(t,{ru_end},{ans})",
-        ))
+        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
+                           alpha="0.65", font_option=regular, enable=f"lt(t,{ru_end})")
+        drawtexts += lines(options_files, fontsize=66, y=1520, color=INK, alpha="0.9",
+                           font_option=regular, enable=f"between(t,{ru_end},{ans})")
         # Ответ ниже заголовка и на месте вариантов (варианты к этому моменту
         # уже скрыты): раньше плашка ответа перекрывала низ заголовка.
-        drawtexts.append(_drawtext(
-            answer_file, fontsize=answer_fontsize, y=1510, color="0x3E6B34", alpha="0.95",
-            font_option=bold, enable=f"gte(t,{ans})",
-        ))
+        drawtexts += lines(answer_files, fontsize=answer_fontsize, y=1510, color="0x3E6B34",
+                           alpha="0.95", font_option=bold, enable=f"gte(t,{ans})")
     else:
-        drawtexts.append(_drawtext(subtitle_file, fontsize=subtitle_fontsize, y=1520, color=INK_SOFT, alpha="0.65", font_option=regular))
+        drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
+                           alpha="0.65", font_option=regular)
     fade_out_start = max(duration_s - 0.4, 0.0)
     # Лейблы обязательны: цепочка после [base] не подхватится без входных меток.
     parts = [
@@ -216,10 +230,18 @@ def build_audio_filter(timeline: list[dict[str, Any]], wav_inputs: int) -> tuple
     for position, item in enumerate(timeline):
         en_input = 1 + position * 2
         ru_input = en_input + 1
-        for input_index, offset_ms in (
-            (en_input, item["start_ms"]),
-            (ru_input, item["start_ms"] + item["en_ms"]),
-        ):
+        # Порядок реплик сцены: в сцене звука сначала русская инструкция.
+        if item.get("first_language") == "ru":
+            offsets = (
+                (en_input, item["start_ms"] + item["ru_ms"]),
+                (ru_input, item["start_ms"]),
+            )
+        else:
+            offsets = (
+                (en_input, item["start_ms"]),
+                (ru_input, item["start_ms"] + item["en_ms"]),
+            )
+        for input_index, offset_ms in offsets:
             label = f"a{input_index}"
             # Без apad: бесконечный пад до amix(duration=longest) не даст закончить поток.
             parts.append(f"[{input_index}:a]aresample=44100,adelay={offset_ms}|{offset_ms}[{label}]")
@@ -245,6 +267,16 @@ def _segment_command(ffmpeg: str, *, duration_s: float, background: str, asset: 
         "-map", "[v]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
         "-r", str(FPS), str(output),
     ]
+
+
+def write_line_files(text_dir: Path, stem: str, kind: str, text: str) -> list[Path]:
+    """По файлу на строку текста: drawtext не должен видеть внутренних \\n."""
+    paths: list[Path] = []
+    for index, line in enumerate(text.split("\n")):
+        path = text_dir / f"{stem}_{kind}_{index}.txt"
+        path.write_text(line.rstrip() + "\n", encoding="utf-8")
+        paths.append(path)
+    return paths
 
 
 def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
@@ -283,25 +315,22 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         asset = find_asset(assets_dir, asset_id_for_scene(lesson, scene))
         title, subtitle = display_for_scene(lesson, scene)
         stem = f"scene_{item['index']:02d}_{scene['name']}"
-        title_file = text_dir / f"{stem}_title.txt"
-        subtitle_file = text_dir / f"{stem}_subtitle.txt"
-        title_file.write_text(title + "\n", encoding="utf-8")
-        subtitle_file.write_text(subtitle + "\n", encoding="utf-8")
+        title_files = write_line_files(text_dir, stem, "title", title)
+        subtitle_files = write_line_files(text_dir, stem, "subtitle", subtitle)
 
         quiz_files = None
         quiz_ru_end_s = 0.0
         quiz_answer_s = 0.0
         answer_fontsize = 80
         if scene["name"] == "quiz":
-            options_file = text_dir / f"{stem}_options.txt"
-            answer_file = text_dir / f"{stem}_answer.txt"
-            options_file.write_text(wrap_text(" • ".join(lesson["quiz"]["options"]), 24) + "\n", encoding="utf-8")
+            options_text = wrap_text(" • ".join(lesson["quiz"]["options"]), 24)
+            options_files = write_line_files(text_dir, stem, "options", options_text)
             answer = str(lesson["quiz"]["correct_answer"])
             answer_text = wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24)
-            answer_file.write_text(answer_text + "\n", encoding="utf-8")
+            answer_files = write_line_files(text_dir, stem, "answer", answer_text)
             # Длинный ответ («Правильный ответ: Яблоко») крупным кеглем вылезал за экран.
             answer_fontsize = fontsize_for(answer_text, short=76, medium=60, long=48)
-            quiz_files = (options_file, answer_file)
+            quiz_files = (options_files, answer_files)
             quiz_ru_end_s = (item["en_ms"] + item["ru_ms"]) / 1000
             quiz_answer_s = quiz_ru_end_s + quiz_delay_ms / 1000
 
@@ -310,7 +339,7 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         # Заголовок из одной-двух коротких строк крупнее, длинные фразы — мельче.
         graph = build_segment_filter(
             duration_s=duration_s,
-            title_file=title_file, subtitle_file=subtitle_file,
+            title_files=title_files, subtitle_files=subtitle_files,
             quiz_files=quiz_files, quiz_ru_end_s=quiz_ru_end_s, quiz_answer_s=quiz_answer_s,
             bold=bold, regular=regular,
             title_fontsize=min(
@@ -369,6 +398,15 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
 
     thumbnail = output_dir / f"thumbnail_{letter}.jpg"
     _run([ffmpeg, "-y", "-ss", "1", "-i", str(output_path), "-frames:v", "1", str(thumbnail)])
+
+    # Кадры середины каждой сцены для визуальной проверки без просмотра видео.
+    frames_dir = output_dir / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    for item in timeline:
+        midpoint_s = (item["start_ms"] + item["slot_ms"] / 2) / 1000
+        frame_path = frames_dir / f"scene_{item['index']:02d}_{item['name']}.jpg"
+        _run([ffmpeg, "-y", "-ss", f"{midpoint_s:.3f}", "-i", str(output_path),
+              "-frames:v", "1", "-q:v", "3", str(frame_path)])
     return output_path
 
 

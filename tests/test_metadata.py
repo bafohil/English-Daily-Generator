@@ -113,6 +113,14 @@ class MetadataTests(unittest.TestCase):
         # Ответ держится на экране минимум 4 с (раньше оставалось <1 с).
         self.assertGreaterEqual(cues[answer_index][1] - cues[answer_index][0], 4000)
 
+    def test_manifest_target_sound_speaks_russian_first(self):
+        # Сцена звука: сначала русская инструкция, затем английская озвучка.
+        cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
+        target = self.lesson["scenes"][4]
+        ru_index = next(i for i, cue in enumerate(cues) if cue[2] == target["russian"])
+        self.assertEqual(cues[ru_index + 1][2], target["english"])
+        self.assertEqual(cues[ru_index + 1][0], cues[ru_index][1])
+
     def test_manifest_srt_is_sequential_and_targets_57_5_seconds(self):
         cues = self.parse_cues(build_subtitles(self.lesson, audio_manifest=self.make_manifest()))
         self.assertEqual(cues[0][0], 0)

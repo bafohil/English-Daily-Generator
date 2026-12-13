@@ -163,6 +163,16 @@ def _manifest_scene_slots(
     return slots
 
 
+def first_language_for_scene(scene_name: str) -> str:
+    """Язык первой реплики сцены.
+
+    Обычно сначала английская, затем русская. Исключение — сцена звука:
+    сначала русская инструкция («Послушай внимательно этот звук»), затем
+    английская озвучка самого звука/примеров (решение владельца по видео).
+    """
+    return "ru" if scene_name == "target_sound" else "en"
+
+
 def _build_manifest_subtitles(
     lesson: dict[str, Any],
     audio_manifest: dict[str, Any],
@@ -182,6 +192,14 @@ def _build_manifest_subtitles(
         english_end = cursor + audio["en"]
         russian_start = english_end
         russian_end = russian_start + audio["ru"]
+
+        if scene["name"] != "quiz" and first_language_for_scene(scene["name"]) == "ru":
+            # Русская инструкция первой, английская озвучка звука второй и
+            # держится на экране до конца сцены.
+            cues.append((cursor, cursor + audio["ru"], scene["russian"].strip()))
+            cues.append((cursor + audio["ru"], scene_end, scene["english"].strip()))
+            cursor = scene_end
+            continue
 
         cues.append((cursor, english_end, scene["english"].strip()))
         if scene["name"] == "quiz":
@@ -222,6 +240,8 @@ def build_timeline(
     timeline: list[dict[str, Any]] = []
     cursor = 0
     for index, (scene, audio, slot_ms) in enumerate(zip(lesson["scenes"], durations, slots), start=1):
+        first_language = first_language_for_scene(scene["name"])
+        second_language = "ru" if first_language == "en" else "en"
         timeline.append({
             "index": index,
             "name": scene["name"],
@@ -229,6 +249,9 @@ def build_timeline(
             "slot_ms": slot_ms,
             "en_ms": audio["en"],
             "ru_ms": audio["ru"],
+            "first_language": first_language,
+            "first_ms": audio[first_language],
+            "second_ms": audio[second_language],
             "start_ms": cursor,
         })
         cursor += slot_ms
