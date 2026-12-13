@@ -120,6 +120,18 @@ class RenderTest(unittest.TestCase):
         self.assertIn("lt(t,2.200)", graph)  # русский текст не перекрывает варианты
         self.assertIn("fade=t=in", graph)
 
+    def test_first_and_last_segment_have_no_black_fade(self):
+        # Первый кадр с fade-in чёрный — предпросмотр загрузки показывал чёрный экран.
+        graph = build_segment_filter(
+            duration_s=5.0,
+            title_files=[Path("t.txt")], subtitle_files=[Path("s.txt")],
+            quiz_files=None, quiz_ru_end_s=0.0, quiz_answer_s=0.0,
+            bold="font=DejaVu Sans:", regular="font=DejaVu Sans:",
+            fade_in=False, fade_out=False,
+        )
+        self.assertNotIn("fade=", graph)
+        self.assertIn("format=yuv420p[v]", graph)
+
     def test_audio_filter_offsets(self):
         timeline = build_timeline(LESSON, fake_manifest(LESSON))
         graph, _ = build_audio_filter(timeline, 16)
