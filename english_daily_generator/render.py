@@ -192,7 +192,7 @@ def build_audio_filter(timeline: list[dict[str, Any]], wav_inputs: int) -> tuple
             # Без apad: бесконечный пад до amix(duration=longest) не даст закончить поток.
             parts.append(f"[{input_index}:a]aresample=44100,adelay={offset_ms}|{offset_ms}[{label}]")
             labels.append(f"[{label}]")
-    parts.append(f"{''.join(labels)}amix=inputs={wav_inputs}:duration=longest:normalize=0[a_mix]")
+    parts.append(f"{''.join(labels)}amix=inputs={wav_inputs}:duration=longest:normalize=0")
     return ",".join(parts), wav_inputs
 
 
@@ -307,7 +307,7 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
 
     total_s = sum(item["slot_ms"] for item in timeline) / 1000
     audio_graph, _ = build_audio_filter(timeline, len(wav_paths))
-    audio_graph += f"[a_mix]apad,atrim=0:{total_s:.3f},aresample=44100[aout]"
+    audio_graph += f",apad,atrim=0:{total_s:.3f},aresample=44100[aout]"
 
     lesson_id = int(lesson["lesson_id"])
     letter = str(lesson["letter"])
