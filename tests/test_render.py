@@ -13,6 +13,7 @@ from english_daily_generator.render import (
     build_segment_filter,
     display_for_scene,
     find_asset,
+    fit_fontsize,
     sanitize_display_text,
     wrap_text,
 )
@@ -65,11 +66,24 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(title, "Apple")
         self.assertIn("Яблоко", subtitle)
 
+    def test_fit_fontsize_shrinks_overflowing_line(self):
+        # «What does duck mean?» при кегле 92 вылезала за края кадра 1080.
+        fitted = fit_fontsize("What does duck mean?", 92, char_factor=0.66)
+        self.assertLess(fitted, 92)
+        self.assertEqual(fitted, int(1000 / (20 * 0.66)))
+        self.assertEqual(fit_fontsize("Bee", 150, char_factor=0.66), 150)
+        self.assertEqual(fit_fontsize("mean?", 92, char_factor=0.66), 92)
+
     def test_display_intro_and_quiz(self):
         title, _ = display_for_scene(LESSON, LESSON["scenes"][0])
         self.assertEqual(title, "Aa")
         title, _ = display_for_scene(LESSON, LESSON["scenes"][6])
         self.assertIn("What does apple mean?", title.replace("\n", " "))
+        # Вопрос с коротким словом (duck) тоже обязан переноситься на 2 строки.
+        lesson_d = json.loads((ROOT / "lessons" / "lesson_004_D.json").read_text(encoding="utf-8"))
+        quiz_title, _ = display_for_scene(lesson_d, lesson_d["scenes"][6])
+        self.assertEqual(len(quiz_title.splitlines()), 2)
+        self.assertTrue(all(len(line) <= 16 for line in quiz_title.splitlines()))
 
     def test_lesson_b_validates_and_maps_assets(self):
         lesson_b = json.loads((ROOT / "lessons" / "lesson_002_B.json").read_text(encoding="utf-8"))

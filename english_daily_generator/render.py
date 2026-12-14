@@ -137,6 +137,21 @@ def fontsize_for(text: str, *, short: int, medium: int, long: int) -> int:
     return long
 
 
+def fit_fontsize(text: str, preferred: int, *, char_factor: float,
+                 max_width: int = 1000, minimum: int = 36) -> int:
+    """Уменьшить кегль, если расчётная ширина самой длинной строки шире кадра.
+
+    char_factor — консервативная средняя ширина символа в долях кегля
+    (bold ~0.66, regular ~0.58): «What does duck mean?» одной строкой при
+    кегле 92 измерялась шире 1080 и срезалась краями кадра.
+    """
+    max_line = max((len(line) for line in text.splitlines()), default=0)
+    if max_line == 0:
+        return preferred
+    fitted = int(max_width / (max_line * char_factor))
+    return max(minimum, min(preferred, fitted))
+
+
 def display_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> tuple[str, str]:
     """Крупный заголовок и подпись кадра (не дублируют построчно весь SRT)."""
     name = scene["name"]
@@ -151,7 +166,7 @@ def display_for_scene(lesson: dict[str, Any], scene: dict[str, Any]) -> tuple[st
     if name == "example":
         return wrap_text(scene["english"], 18), wrap_text(scene["russian"], 26)
     if name == "quiz":
-        return wrap_text(scene["english"], 20), wrap_text(scene["russian"], 26)
+        return wrap_text(scene["english"], 16), wrap_text(scene["russian"], 26)
     if name == "ending":
         return "Great job!", wrap_text(scene["english"], 26)
     return wrap_text(scene["english"], 20), wrap_text(scene["russian"], 26)
@@ -178,8 +193,8 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
                          quiz_files: tuple[list[Path], list[Path]] | None, quiz_ru_end_s: float,
                          quiz_answer_s: float, bold: str, regular: str,
                          title_fontsize: int = 140, subtitle_fontsize: int = 54,
-                         answer_fontsize: int = 80, fade_in: bool = True,
-                         fade_out: bool = True) -> str:
+                         answer_fontsize: int = 80, options_fontsize: int = 66,
+                         fade_in: bool = True, fade_out: bool = True) -> str:
     # Каждая строка текста — отдельный drawtext со своим файлом: внутренний
     # перенос строки (\n) внутри textfile в этом FFmpeg рендерится пустым
     # прямоугольником (tofu) в конце строки, что видно на кадрах сцен.
@@ -209,7 +224,7 @@ def build_segment_filter(*, duration_s: float, title_files: list[Path], subtitle
         ans = f"{quiz_answer_s:.3f}"
         drawtexts += lines(subtitle_files, fontsize=subtitle_fontsize, y=subtitle_y, color=INK_SOFT,
                            alpha="0.65", font_option=regular, enable=f"lt(t,{ru_end})")
-        drawtexts += lines(options_files, fontsize=66, y=1520, color=INK, alpha="0.9",
+        drawtexts += lines(options_files, fontsize=options_fontsize, y=1520, color=INK, alpha="0.9",
                            font_option=regular, enable=f"between(t,{ru_end},{ans})")
         # Ответ ниже заголовка и на месте вариантов (варианты к этому моменту
         # уже скрыты): раньше плашка ответа перекрывала низ заголовка.
@@ -345,14 +360,19 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
         quiz_ru_end_s = 0.0
         quiz_answer_s = 0.0
         answer_fontsize = 80
+        options_fontsize = 66
         if scene["name"] == "quiz":
             options_text = wrap_text(" • ".join(lesson["quiz"]["options"]), 24)
             options_files = write_line_files(text_dir, stem, "options", options_text)
+            options_fontsize = fit_fontsize(options_text, 66, char_factor=0.58)
             answer = str(lesson["quiz"]["correct_answer"])
             answer_text = wrap_text(f"Correct answer: {answer}\nПравильный ответ: {answer}", 24)
             answer_files = write_line_files(text_dir, stem, "answer", answer_text)
             # Длинный ответ («Правильный ответ: Яблоко») крупным кеглем вылезал за экран.
-            answer_fontsize = fontsize_for(answer_text, short=76, medium=60, long=48)
+            answer_fontsize = fit_fontsize(
+                answer_text, fontsize_for(answer_text, short=76, medium=60, long=48),
+                char_factor=0.66,
+            )
             quiz_files = (options_files, answer_files)
             quiz_ru_end_s = (item["en_ms"] + item["ru_ms"]) / 1000
             quiz_answer_s = quiz_ru_end_s + quiz_delay_ms / 1000
@@ -365,12 +385,21 @@ def render_video(lesson_path: Path, audio_manifest_path: Path, assets_dir: Path,
             title_files=title_files, subtitle_files=subtitle_files,
             quiz_files=quiz_files, quiz_ru_end_s=quiz_ru_end_s, quiz_answer_s=quiz_answer_s,
             bold=bold, regular=regular,
-            title_fontsize=min(
-                fontsize_for(title, short=150, medium=108, long=74),
-                92 if scene["name"] == "quiz" else 10_000,
+            title_fontsize=fit_fontsize(
+                title,
+                min(
+                    fontsize_for(title, short=150, medium=108, long=74),
+                    92 if scene["name"] == "quiz" else 10_000,
+                ),
+                char_factor=0.66,
             ),
-            subtitle_fontsize=fontsize_for(subtitle, short=58, medium=54, long=46),
+            subtitle_fontsize=fit_fontsize(
+                subtitle,
+                fontsize_for(subtitle, short=58, medium=54, long=46),
+                char_factor=0.58,
+            ),
             answer_fontsize=answer_fontsize,
+            options_fontsize=options_fontsize,
             fade_in=item["index"] > 1,
             fade_out=item["index"] < len(timeline),
         )
