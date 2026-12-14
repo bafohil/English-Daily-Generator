@@ -41,7 +41,16 @@ class AudioGenerationTests(unittest.TestCase):
         self.assertEqual(target, "Listen: b as in bee, b as in bee, b as in bee.")
         intro = spoken_text_for_scene(lesson_b, lesson_b["scenes"][0], "en")
         self.assertNotIn("/", intro)
-        self.assertTrue(intro.endswith("b as in bee."))
+        self.assertTrue(intro.endswith("bee."))
+
+    def test_spoken_text_lesson_c_letter_name_and_phoneme(self):
+        lesson_c = json.loads(
+            (Path(__file__).resolve().parents[1] / "lessons" / "lesson_003_C.json").read_text(encoding="utf-8")
+        )
+        intro = spoken_text_for_scene(lesson_c, lesson_c["scenes"][0], "en")
+        self.assertTrue(intro.endswith("cee."))
+        target = spoken_text_for_scene(lesson_c, lesson_c["scenes"][4], "en")
+        self.assertEqual(target, "Listen: k as in cat, k as in cat, k as in cat.")
 
     def test_spoken_text_removes_unknown_ipa_and_cyrillic_from_english(self):
         scene = {"english": "Sound /zʌn/ like Apple means яблоко!", "russian": ""}

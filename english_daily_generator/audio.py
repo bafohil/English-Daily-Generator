@@ -34,6 +34,15 @@ IPA_SPOKEN_REPLACEMENTS = {
     "/æ/": "a as in apple",
 }
 
+# Произносимые названия букв (для сегмента letter_name.ipa в intro).
+LETTER_NAME_SPOKEN = {
+    "A": "ay", "B": "bee", "C": "cee", "D": "dee", "E": "ee", "F": "ef",
+    "G": "gee", "H": "aitch", "I": "eye", "J": "jay", "K": "kay", "L": "el",
+    "M": "em", "N": "en", "O": "oh", "P": "pee", "Q": "cue", "R": "ar",
+    "S": "ess", "T": "tee", "U": "you", "V": "vee", "W": "double-u",
+    "X": "ex", "Y": "wy", "Z": "zee",
+}
+
 
 def _clean_spoken_punctuation(text: str) -> str:
     text = re.sub(r",(?=\s*[.!?])", "", text)
@@ -57,9 +66,11 @@ def spoken_text_for_scene(lesson: dict[str, Any], scene: dict[str, Any], languag
         if segment in IPA_SPOKEN_REPLACEMENTS:
             return IPA_SPOKEN_REPLACEMENTS[segment]
         inner = segment.strip("/")
-        # Название буквы и короткие фонемы озвучиваем примером первого слова:
-        # /b/ -> «b as in bee», чтобы TTS не читал слэши и символы IPA.
-        if first_word and ((segment == letter_ipa and letter) or len(inner) == 1):
+        # Название буквы — произносимым словом (C -> «cee»); короткие фонемы —
+        # примером первого слова (/b/ -> «b as in bee»).
+        if segment == letter_ipa and letter.upper() in LETTER_NAME_SPOKEN:
+            return LETTER_NAME_SPOKEN[letter.upper()]
+        if first_word and len(inner) == 1:
             ascii_letters = [ch for ch in inner if ch.isascii() and ch.isalpha()]
             if ascii_letters:
                 return f"{ascii_letters[0]} as in {first_word}"
