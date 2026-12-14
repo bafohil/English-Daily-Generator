@@ -155,7 +155,12 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ "$EVENT_NAME" != "schedule" ]; then
+            echo "Событие $EVENT_NAME: сборка для проверки в CI без отправки в Telegram (отправка только при ручном запуске)."
+            exit 0
+          fi
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
             echo "Секреты Telegram не заданы (Settings -> Secrets and variables -> Actions) — отправка пропущена, артефакт будет загружен как обычно."
             exit 0
