@@ -347,6 +347,80 @@ def draw_trophy() -> Canvas:
     return c
 
 
+def draw_bee() -> Canvas:
+    c = Canvas()
+    dark = (62, 46, 30, 255)
+    c.blend_ellipse(465, 330, 115, 62, (255, 255, 255, 170))
+    c.blend_ellipse(645, 330, 115, 62, (255, 255, 255, 170))
+    c.ellipse(545, 615, 300, 205, (250, 199, 59, 255))
+    c.ellipse(475, 615, 40, 192, dark)
+    c.ellipse(625, 615, 40, 192, dark)
+    c.polygon([(838, 615), (768, 568), (768, 662)], dark)
+    c.thick_line((470, 795), (445, 885), 20, dark)
+    c.thick_line((620, 795), (645, 885), 20, dark)
+    c.ellipse(262, 610, 102, 102, dark)
+    c.thick_polyline([(225, 525), (175, 450), (130, 440)], 14, dark)
+    c.thick_polyline([(295, 525), (345, 450), (390, 440)], 14, dark)
+    c.ellipse(130, 440, 20, 20, dark)
+    c.ellipse(390, 440, 20, 20, dark)
+    c.ellipse(248, 595, 27, 34, (255, 255, 255, 255))
+    c.ellipse(248, 602, 13, 17, (43, 32, 28, 255))
+    c.thick_polyline([(295, 630), (262, 652), (232, 630)], 12, (255, 240, 200, 255))
+    return c
+
+
+def draw_banana() -> Canvas:
+    c = Canvas()
+    points = []
+    for i in range(13):
+        t = i / 12
+        x = (1 - t) ** 2 * 330 + 2 * (1 - t) * t * 350 + t * t * 730
+        y = (1 - t) ** 2 * 310 + 2 * (1 - t) * t * 780 + t * t * 700
+        points.append((x, y))
+    c.thick_polyline(points, 112, (225, 178, 38, 255))
+    c.thick_polyline(points, 96, (250, 211, 63, 255))
+    highlight = [(x - 18, y - 22) for x, y in points[2:9]]
+    c.thick_polyline(highlight, 30, (255, 232, 139, 255))
+    c.thick_line((330, 310), (352, 212), 34, (121, 85, 50, 255))
+    for ex in (405, 485):
+        c.ellipse(ex, 575, 24, 31, (90, 65, 20, 255))
+        c.ellipse(ex - 7, 565, 8, 10, (255, 255, 255, 255))
+    c.thick_polyline([(405, 640), (445, 672), (485, 640)], 14, (90, 65, 20, 255))
+    return c
+
+
+def draw_ball() -> Canvas:
+    c = Canvas()
+    cx, cy, r = 512, 600, 300
+    colors = [
+        (235, 90, 80, 255), (255, 255, 255, 255), (250, 199, 59, 255),
+        (255, 255, 255, 255), (72, 140, 240, 255), (255, 255, 255, 255),
+    ]
+    # Сектора попиксельно по углу: полигональная заливка давала полосы на стыках.
+    cx_s, cy_s, r_s = c._x(cx), c._x(cy), c._x(r)
+    for yy in range(cy_s - r_s, cy_s + r_s + 1):
+        dy = (yy - cy_s) / r_s
+        if abs(dy) > 1:
+            continue
+        dx_max = int(r_s * math.sqrt(1 - dy * dy))
+        row = c.rows[yy]
+        for xx in range(cx_s - dx_max, cx_s + dx_max + 1):
+            angle = math.degrees(math.atan2(yy - cy_s, xx - cx_s))
+            sector = int(((angle + 90) % 360) // 60)
+            color = colors[sector]
+            i = xx * 4
+            row[i:i + 4] = bytes(color)
+    outline = [
+        (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))
+        for a in range(0, 360, 5)
+    ]
+    outline.append(outline[0])
+    c.thick_polyline(outline, 10, (90, 65, 20, 255))
+    c.blend_ellipse(395, 465, 52, 88, (255, 255, 255, 120))
+    _face(c, 600, 445, 580, 665, (43, 32, 28, 255))
+    return c
+
+
 ASSETS: dict[str, Callable[[], Canvas]] = {
     "apple": draw_apple,
     "ant": draw_ant,
@@ -354,6 +428,9 @@ ASSETS: dict[str, Callable[[], Canvas]] = {
     "blocks": draw_blocks,
     "apple_tree": draw_apple_tree,
     "trophy": draw_trophy,
+    "bee": draw_bee,
+    "banana": draw_banana,
+    "ball": draw_ball,
 }
 
 
