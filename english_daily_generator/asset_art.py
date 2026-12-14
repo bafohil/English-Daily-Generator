@@ -348,24 +348,33 @@ def draw_trophy() -> Canvas:
 
 
 def draw_bee() -> Canvas:
+    # Фронтальная пчела: крылья за телом (корни перекрыты телом), полосы —
+    # горизонтальные и полностью внутри контура.
     c = Canvas()
     dark = (62, 46, 30, 255)
-    c.blend_ellipse(465, 330, 115, 62, (255, 255, 255, 170))
-    c.blend_ellipse(645, 330, 115, 62, (255, 255, 255, 170))
-    c.ellipse(545, 615, 300, 205, (250, 199, 59, 255))
-    c.ellipse(475, 615, 40, 192, dark)
-    c.ellipse(625, 615, 40, 192, dark)
-    c.polygon([(838, 615), (768, 568), (768, 662)], dark)
-    c.thick_line((470, 795), (445, 885), 20, dark)
-    c.thick_line((620, 795), (645, 885), 20, dark)
-    c.ellipse(262, 610, 102, 102, dark)
-    c.thick_polyline([(225, 525), (175, 450), (130, 440)], 14, dark)
-    c.thick_polyline([(295, 525), (345, 450), (390, 440)], 14, dark)
-    c.ellipse(130, 440, 20, 20, dark)
-    c.ellipse(390, 440, 20, 20, dark)
-    c.ellipse(248, 595, 27, 34, (255, 255, 255, 255))
-    c.ellipse(248, 602, 13, 17, (43, 32, 28, 255))
-    c.thick_polyline([(295, 630), (262, 652), (232, 630)], 12, (255, 240, 200, 255))
+    c.blend_ellipse(305, 375, 135, 64, (255, 255, 255, 165))
+    c.blend_ellipse(720, 375, 135, 64, (255, 255, 255, 165))
+    c.ellipse(512, 610, 235, 265, (250, 199, 59, 255))
+    for stripe_y in (620, 715, 800):
+        dy = (stripe_y - 610) / 265
+        stripe_rx = int(235 * math.sqrt(max(0.0, 1 - dy * dy)) * 0.97)
+        c.ellipse(512, stripe_y, stripe_rx, 30, dark)
+    c.polygon([(480, 850), (545, 850), (512, 925)], dark)
+    c.thick_polyline([(465, 375), (408, 258), (358, 245)], 15, dark)
+    c.thick_polyline([(560, 375), (618, 258), (668, 245)], 15, dark)
+    c.ellipse(358, 245, 20, 20, dark)
+    c.ellipse(668, 245, 20, 20, dark)
+    c.thick_line((355, 795), (312, 885), 18, dark)
+    c.thick_line((670, 795), (713, 885), 18, dark)
+    c.thick_polyline([(305, 635), (232, 685)], 16, dark)
+    c.thick_polyline([(720, 635), (793, 685)], 16, dark)
+    for ex in (445, 580):
+        c.ellipse(ex, 478, 34, 44, (255, 255, 255, 255))
+        c.ellipse(ex, 488, 17, 23, (43, 32, 28, 255))
+        c.ellipse(ex - 6, 476, 7, 9, (255, 255, 255, 255))
+    c.blend_ellipse(388, 552, 42, 26, (255, 150, 150, 120))
+    c.blend_ellipse(637, 552, 42, 26, (255, 150, 150, 120))
+    c.thick_polyline([(472, 542), (512, 578), (553, 542)], 14, (110, 70, 20, 255))
     return c
 
 
