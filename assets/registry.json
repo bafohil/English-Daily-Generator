@@ -78,6 +78,33 @@
       "used_by": [
         "lessons/lesson_002_B.json words[2].image"
       ]
+    },
+    {
+      "id": "cat",
+      "path": "assets/objects/cat.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_003_C.json words[0].image",
+        "scene target_sound",
+        "scene quiz",
+        "scene example"
+      ]
+    },
+    {
+      "id": "cake",
+      "path": "assets/objects/cake.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_003_C.json words[1].image"
+      ]
+    },
+    {
+      "id": "car",
+      "path": "assets/objects/car.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_003_C.json words[2].image"
+      ]
     }
   ]
 }

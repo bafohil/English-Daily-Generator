@@ -1,0 +1,141 @@
+{
+  "lesson_id": 3,
+  "day": 3,
+  "total_days": 26,
+  "letter": "C",
+  "lowercase": "c",
+  "title": "The Letter C",
+  "language": "en-US",
+  "translation_language": "ru-RU",
+  "letter_name": {
+    "ipa": "/siː/",
+    "russian_hint": "си"
+  },
+  "target_sound": {
+    "ipa": "/k/",
+    "description_ru": "Глухой согласный звук в начале слов cat, cake и car; воздух выходит свободно, голос не включён"
+  },
+  "words": [
+    {
+      "word": "Cat",
+      "ipa": "/kæt/",
+      "russian_hint": "кэт",
+      "translation": "Кошка",
+      "image": "cat"
+    },
+    {
+      "word": "Cake",
+      "ipa": "/keɪk/",
+      "russian_hint": "кейк",
+      "translation": "Торт",
+      "image": "cake"
+    },
+    {
+      "word": "Car",
+      "ipa": "/kɑːr/",
+      "russian_hint": "кар",
+      "translation": "Машина",
+      "image": "car"
+    }
+  ],
+  "example": {
+    "english": "A cat is cute.",
+    "ipa": "/ə kæt ɪz kjuːt/",
+    "russian_hint": "Э кэт из кьют",
+    "translation": "Кошка милая."
+  },
+  "quiz": {
+    "question": "What does cake mean?",
+    "options": [
+      "Торт",
+      "Кошка",
+      "Машина"
+    ],
+    "correct_answer": "Торт",
+    "answer_delay_seconds": 3
+  },
+  "ending": {
+    "english": "Cake means торт! Great job! See you next time!",
+    "russian": "Cake означает торт! Отличная работа! До встречи на следующем уроке!"
+  },
+  "video": {
+    "target_duration_seconds": {
+      "min": 55,
+      "max": 60
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920
+    },
+    "aspect_ratio": "9:16",
+    "fps": 30,
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 44100,
+    "burned_in_subtitles": true,
+    "music_enabled": false
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "name": "intro",
+      "english": "Hello! Let's learn English! This is the letter C. Its name is C, /siː/.",
+      "russian": "Привет! Давай учить английский! Это буква C. Её название произносится как СИ.",
+      "visual": "large_letter_Cc_and_lesson_title"
+    },
+    {
+      "scene": 2,
+      "name": "cat",
+      "english": "Cat!",
+      "russian": "Кошка!",
+      "visual": "cat_3d_word_card"
+    },
+    {
+      "scene": 3,
+      "name": "cake",
+      "english": "Cake!",
+      "russian": "Торт!",
+      "visual": "cake_3d_word_card"
+    },
+    {
+      "scene": 4,
+      "name": "car",
+      "english": "Car!",
+      "russian": "Машина!",
+      "visual": "car_3d_word_card"
+    },
+    {
+      "scene": 5,
+      "name": "target_sound",
+      "english": "Listen: /k/, /k/, /k/.",
+      "russian": "Послушай внимательно этот звук.",
+      "visual": "letter_C_target_sound"
+    },
+    {
+      "scene": 6,
+      "name": "example",
+      "english": "A cat is cute.",
+      "russian": "Кошка милая.",
+      "visual": "cat_sentence"
+    },
+    {
+      "scene": 7,
+      "name": "quiz",
+      "english": "What does cake mean?",
+      "russian": "Что означает слово Cake?",
+      "visual": "quiz_with_three_options"
+    },
+    {
+      "scene": 8,
+      "name": "ending",
+      "english": "Cake means торт! Great job! See you next time!",
+      "russian": "Cake означает торт! Отличная работа! До встречи на следующем уроке!",
+      "visual": "positive_ending_card"
+    }
+  ],
+  "youtube": {
+    "title": "Learn English ABC! Letter C | Cat, Cake, Car",
+    "description": "Welcome to English Daily!\n\nToday we learn the letter C, three new English words and another simple sentence.\n\nCat = Кошка\nCake = Торт\nCar = Машина\n\nLearn English step by step with us!\n\nУчим английский алфавит для детей с нуля: буква C, слова cat, cake и car (кошка, торт, машина) и предложение на английском. Одна буква — одно короткое видео каждый день.\n\n#LearnEnglish #EnglishAlphabet #LetterC #EnglishForBeginners #KidsLearning #LearnABC #учиманглийский #английскийдлядетей #Shorts"
+  }
+}

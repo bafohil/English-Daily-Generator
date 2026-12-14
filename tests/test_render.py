@@ -80,6 +80,15 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(asset_id_for_scene(lesson_b, by_name["example"]), "banana")
         self.assertEqual(asset_id_for_scene(lesson_b, by_name["ball"]), "ball")
 
+    def test_lesson_c_validates_and_maps_assets(self):
+        lesson_c = json.loads((ROOT / "lessons" / "lesson_003_C.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_lesson(lesson_c, ROOT / "assets" / "objects"), [])
+        by_name = {scene["name"]: scene for scene in lesson_c["scenes"]}
+        self.assertEqual(asset_id_for_scene(lesson_c, by_name["target_sound"]), "cat")
+        self.assertEqual(asset_id_for_scene(lesson_c, by_name["quiz"]), "cat")
+        self.assertEqual(asset_id_for_scene(lesson_c, by_name["example"]), "cat")
+        self.assertEqual(asset_id_for_scene(lesson_c, by_name["car"]), "car")
+
     def test_asset_mapping_covers_all_scenes(self):
         for scene in LESSON["scenes"]:
             asset_id = asset_id_for_scene(LESSON, scene)

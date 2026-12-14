@@ -421,6 +421,87 @@ def draw_ball() -> Canvas:
     return c
 
 
+def draw_cat() -> Canvas:
+    c = Canvas()
+    orange = (245, 158, 66, 255)
+    dark_orange = (214, 116, 36, 255)
+    pink = (248, 168, 188, 255)
+    c.polygon([(300, 430), (330, 245), (465, 360)], orange)
+    c.polygon([(725, 430), (695, 245), (560, 360)], orange)
+    c.polygon([(335, 390), (340, 290), (425, 360)], pink)
+    c.polygon([(690, 390), (685, 290), (600, 360)], pink)
+    c.ellipse(512, 575, 262, 232, orange)
+    for sx in (420, 512, 604):
+        c.thick_line((sx, 375), (sx, 445), 20, dark_orange)
+    c.ellipse(512, 660, 152, 96, (255, 232, 196, 255))
+    for ex in (415, 610):
+        c.ellipse(ex, 550, 29, 38, (43, 32, 28, 255))
+        c.ellipse(ex - 9, 536, 10, 12, (255, 255, 255, 255))
+    c.polygon([(488, 628), (536, 628), (512, 660)], (240, 110, 140, 255))
+    mouth = (110, 62, 30, 255)
+    c.thick_polyline([(512, 660), (485, 688), (452, 680)], 12, mouth)
+    c.thick_polyline([(512, 660), (540, 688), (573, 680)], 12, mouth)
+    whisker = (90, 70, 55, 255)
+    c.thick_line((310, 645), (185, 620), 8, whisker)
+    c.thick_line((315, 685), (190, 700), 8, whisker)
+    c.thick_line((715, 645), (840, 620), 8, whisker)
+    c.thick_line((710, 685), (835, 700), 8, whisker)
+    c.blend_ellipse(340, 640, 42, 26, (255, 150, 150, 110))
+    c.blend_ellipse(685, 640, 42, 26, (255, 150, 150, 110))
+    return c
+
+
+def draw_cake() -> Canvas:
+    c = Canvas()
+    c.ellipse(512, 795, 335, 46, (178, 198, 220, 255))
+    c.rounded_rect(292, 615, 440, 165, 28, (245, 150, 180, 255))
+    c.rounded_rect(342, 465, 340, 155, 28, (255, 214, 120, 255))
+    cream = (255, 250, 240, 255)
+    for layer_x, layer_w, layer_y in ((292, 440, 615), (342, 340, 465)):
+        x = layer_x + 28
+        while x < layer_x + layer_w - 20:
+            c.ellipse(x, layer_y + 26, 30, 30, cream)
+            x += 56
+    candle_colors = [(72, 140, 240, 255), (235, 90, 80, 255), (96, 190, 96, 255)]
+    for cx, color in zip((415, 512, 610), candle_colors):
+        c.rounded_rect(cx - 14, 300, 28, 175, 10, color)
+        c.ellipse(cx, 265, 21, 36, (255, 180, 60, 255))
+        c.ellipse(cx, 272, 11, 20, (255, 232, 150, 255))
+    for sx, sy, color in [
+        (360, 540, (235, 90, 80, 255)), (450, 570, (72, 140, 240, 255)),
+        (560, 535, (96, 190, 96, 255)), (630, 575, (155, 89, 242, 255)),
+        (400, 690, (72, 140, 240, 255)), (620, 700, (250, 199, 59, 255)),
+    ]:
+        c.ellipse(sx, sy, 13, 8, color)
+    _face(c, 695, 458, 566, 715, (110, 50, 70, 255))
+    return c
+
+
+def draw_car() -> Canvas:
+    c = Canvas()
+    red = (232, 84, 84, 255)
+    c.blend_ellipse(512, 888, 365, 30, (90, 70, 60, 110))
+    c.rounded_rect(315, 415, 395, 200, 42, red)
+    c.rounded_rect(340, 438, 155, 125, 24, (190, 225, 245, 255))
+    c.rounded_rect(518, 438, 168, 125, 24, (190, 225, 245, 255))
+    c.rounded_rect(165, 585, 695, 195, 48, red)
+    c.rounded_rect(165, 585, 695, 42, 20, (248, 150, 150, 255))
+    c.thick_polyline([(500, 610), (500, 765), (665, 765), (665, 610)], 9, (170, 60, 60, 255))
+    c.ellipse(818, 688, 30, 24, (255, 220, 110, 255))
+    c.ellipse(198, 688, 22, 24, (255, 140, 80, 255))
+    c.rounded_rect(812, 735, 70, 34, 14, (190, 200, 215, 255))
+    c.rounded_rect(140, 735, 60, 34, 14, (190, 200, 215, 255))
+    for wx in (325, 700):
+        c.ellipse(wx, 792, 80, 80, (55, 50, 55, 255))
+        c.ellipse(wx, 792, 38, 38, (210, 215, 225, 255))
+        c.ellipse(wx, 792, 16, 16, (90, 95, 110, 255))
+    for ex in (470, 545):
+        c.ellipse(ex, 692, 24, 31, (110, 40, 40, 255))
+        c.ellipse(ex - 7, 680, 8, 10, (255, 255, 255, 255))
+    c.thick_polyline([(472, 732), (507, 760), (543, 732)], 13, (110, 40, 40, 255))
+    return c
+
+
 ASSETS: dict[str, Callable[[], Canvas]] = {
     "apple": draw_apple,
     "ant": draw_ant,
@@ -431,6 +512,9 @@ ASSETS: dict[str, Callable[[], Canvas]] = {
     "bee": draw_bee,
     "banana": draw_banana,
     "ball": draw_ball,
+    "cat": draw_cat,
+    "cake": draw_cake,
+    "car": draw_car,
 }
 
 
