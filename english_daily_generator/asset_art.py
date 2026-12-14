@@ -511,6 +511,72 @@ def draw_car() -> Canvas:
     return c
 
 
+def draw_dog() -> Canvas:
+    c = Canvas()
+    dark = (110, 72, 40, 255)
+    c.ellipse(272, 565, 66, 165, dark)
+    c.ellipse(752, 565, 66, 165, dark)
+    c.ellipse(512, 590, 255, 242, (205, 150, 95, 255))
+    c.ellipse(512, 695, 148, 98, (255, 238, 205, 255))
+    c.rounded_rect(487, 728, 52, 68, 24, (245, 140, 160, 255))
+    c.ellipse(512, 652, 43, 31, (60, 45, 40, 255))
+    c.ellipse(498, 642, 12, 9, (255, 255, 255, 220))
+    for ex in (418, 606):
+        c.ellipse(ex, 545, 30, 40, (43, 32, 28, 255))
+        c.ellipse(ex - 9, 531, 10, 13, (255, 255, 255, 255))
+    mouth = (110, 72, 40, 255)
+    c.thick_line((512, 683), (512, 712), 12, mouth)
+    c.thick_polyline([(512, 712), (478, 734), (448, 722)], 12, mouth)
+    c.thick_polyline([(512, 712), (547, 734), (577, 722)], 12, mouth)
+    c.blend_ellipse(345, 645, 44, 27, (255, 150, 150, 110))
+    c.blend_ellipse(680, 645, 44, 27, (255, 150, 150, 110))
+    return c
+
+
+def draw_duck() -> Canvas:
+    c = Canvas()
+    yellow = (250, 211, 90, 255)
+    c.polygon([(245, 650), (375, 585), (375, 715)], (238, 190, 70, 255))
+    c.ellipse(545, 665, 268, 185, yellow)
+    c.ellipse(520, 680, 152, 88, (238, 190, 70, 255))
+    c.ellipse(605, 435, 152, 148, (252, 219, 105, 255))
+    for tx in (565, 605, 645):
+        c.thick_polyline([(tx, 305), (tx - 8, 245), (tx - 30, 225)], 13, (238, 190, 70, 255))
+    c.ellipse(605, 500, 98, 50, (245, 140, 60, 255))
+    c.thick_line((525, 502), (685, 502), 9, (200, 100, 40, 255))
+    for ex in (548, 668):
+        c.ellipse(ex, 420, 23, 30, (43, 32, 28, 255))
+        c.ellipse(ex - 7, 408, 8, 10, (255, 255, 255, 255))
+    c.blend_ellipse(495, 485, 36, 22, (255, 150, 150, 110))
+    c.blend_ellipse(720, 485, 36, 22, (255, 150, 150, 110))
+    c.thick_line((495, 845), (495, 885), 14, (245, 140, 60, 255))
+    c.thick_line((655, 845), (655, 885), 14, (245, 140, 60, 255))
+    c.ellipse(485, 895, 58, 19, (245, 140, 60, 255))
+    c.ellipse(665, 895, 58, 19, (245, 140, 60, 255))
+    return c
+
+
+def draw_door() -> Canvas:
+    c = Canvas()
+    c.rounded_rect(315, 165, 395, 715, 30, (125, 82, 48, 255))
+    c.rounded_rect(348, 198, 330, 655, 22, (175, 125, 75, 255))
+    c.rounded_rect(388, 248, 250, 205, 18, (150, 100, 58, 255))
+    c.rounded_rect(408, 268, 210, 165, 14, (188, 142, 92, 255))
+    c.rounded_rect(388, 520, 250, 245, 18, (150, 100, 58, 255))
+    c.rounded_rect(408, 540, 210, 205, 14, (188, 142, 92, 255))
+    c.rounded_rect(332, 300, 30, 56, 8, (170, 175, 185, 255))
+    c.rounded_rect(332, 650, 30, 56, 8, (170, 175, 185, 255))
+    c.ellipse(622, 545, 27, 27, (245, 190, 60, 255))
+    c.ellipse(622, 545, 12, 12, (200, 140, 40, 255))
+    for ex in (468, 558):
+        c.ellipse(ex, 348, 19, 24, (70, 45, 25, 255))
+        c.ellipse(ex - 6, 340, 6, 8, (255, 255, 255, 255))
+    c.thick_polyline([(483, 392), (513, 418), (543, 392)], 11, (70, 45, 25, 255))
+    c.rounded_rect(285, 878, 455, 34, 16, (160, 140, 120, 255))
+    c.ellipse(512, 940, 245, 27, (178, 158, 145, 255))
+    return c
+
+
 ASSETS: dict[str, Callable[[], Canvas]] = {
     "apple": draw_apple,
     "ant": draw_ant,
@@ -524,6 +590,9 @@ ASSETS: dict[str, Callable[[], Canvas]] = {
     "cat": draw_cat,
     "cake": draw_cake,
     "car": draw_car,
+    "dog": draw_dog,
+    "duck": draw_duck,
+    "door": draw_door,
 }
 
 

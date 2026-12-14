@@ -1,0 +1,141 @@
+{
+  "lesson_id": 4,
+  "day": 4,
+  "total_days": 26,
+  "letter": "D",
+  "lowercase": "d",
+  "title": "The Letter D",
+  "language": "en-US",
+  "translation_language": "ru-RU",
+  "letter_name": {
+    "ipa": "/diː/",
+    "russian_hint": "ди"
+  },
+  "target_sound": {
+    "ipa": "/d/",
+    "description_ru": "Звонкий согласный звук в начале слов dog, duck и door; голос включён, язык за верхними зубами"
+  },
+  "words": [
+    {
+      "word": "Dog",
+      "ipa": "/dɒɡ/",
+      "russian_hint": "дог",
+      "translation": "Собака",
+      "image": "dog"
+    },
+    {
+      "word": "Duck",
+      "ipa": "/dʌk/",
+      "russian_hint": "дак",
+      "translation": "Утка",
+      "image": "duck"
+    },
+    {
+      "word": "Door",
+      "ipa": "/dɔːr/",
+      "russian_hint": "дор",
+      "translation": "Дверь",
+      "image": "door"
+    }
+  ],
+  "example": {
+    "english": "A dog is happy.",
+    "ipa": "/ə dɒɡ ɪz ˈhæpi/",
+    "russian_hint": "Э дог из хэ́пи",
+    "translation": "Собака счастливая."
+  },
+  "quiz": {
+    "question": "What does duck mean?",
+    "options": [
+      "Собака",
+      "Утка",
+      "Дверь"
+    ],
+    "correct_answer": "Утка",
+    "answer_delay_seconds": 3
+  },
+  "ending": {
+    "english": "Duck means утка! Great job! See you next time!",
+    "russian": "Duck означает утка! Отличная работа! До встречи на следующем уроке!"
+  },
+  "video": {
+    "target_duration_seconds": {
+      "min": 55,
+      "max": 60
+    },
+    "resolution": {
+      "width": 1080,
+      "height": 1920
+    },
+    "aspect_ratio": "9:16",
+    "fps": 30,
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 44100,
+    "burned_in_subtitles": true,
+    "music_enabled": false
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "name": "intro",
+      "english": "Hello! Let's learn English! This is the letter D. Its name is D, /diː/.",
+      "russian": "Привет! Давай учить английский! Это буква D. Её название произносится как ДИ.",
+      "visual": "large_letter_Dd_and_lesson_title"
+    },
+    {
+      "scene": 2,
+      "name": "dog",
+      "english": "Dog!",
+      "russian": "Собака!",
+      "visual": "dog_3d_word_card"
+    },
+    {
+      "scene": 3,
+      "name": "duck",
+      "english": "Duck!",
+      "russian": "Утка!",
+      "visual": "duck_3d_word_card"
+    },
+    {
+      "scene": 4,
+      "name": "door",
+      "english": "Door!",
+      "russian": "Дверь!",
+      "visual": "door_3d_word_card"
+    },
+    {
+      "scene": 5,
+      "name": "target_sound",
+      "english": "Listen: /d/, /d/, /d/.",
+      "russian": "Послушай внимательно этот звук.",
+      "visual": "letter_D_target_sound"
+    },
+    {
+      "scene": 6,
+      "name": "example",
+      "english": "A dog is happy.",
+      "russian": "Собака счастливая.",
+      "visual": "dog_sentence"
+    },
+    {
+      "scene": 7,
+      "name": "quiz",
+      "english": "What does duck mean?",
+      "russian": "Что означает слово Duck?",
+      "visual": "quiz_with_three_options"
+    },
+    {
+      "scene": 8,
+      "name": "ending",
+      "english": "Duck means утка! Great job! See you next time!",
+      "russian": "Duck означает утка! Отличная работа! До встречи на следующем уроке!",
+      "visual": "positive_ending_card"
+    }
+  ],
+  "youtube": {
+    "title": "Learn English ABC! Letter D | Dog, Duck, Door",
+    "description": "Welcome to English Daily!\n\nToday we learn the letter D, three new English words and another simple sentence.\n\nDog = Собака\nDuck = Утка\nDoor = Дверь\n\nLearn English step by step with us!\n\nУчим английский алфавит для детей с нуля: буква D, слова dog, duck и door (собака, утка, дверь) и предложение на английском. Одна буква — одно короткое видео каждый день.\n\n#LearnEnglish #EnglishAlphabet #LetterD #EnglishForBeginners #KidsLearning #LearnABC #учиманглийский #английскийдлядетей #Shorts"
+  }
+}

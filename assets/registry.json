@@ -105,6 +105,33 @@
       "used_by": [
         "lessons/lesson_003_C.json words[2].image"
       ]
+    },
+    {
+      "id": "dog",
+      "path": "assets/objects/dog.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_004_D.json words[0].image",
+        "scene target_sound",
+        "scene quiz",
+        "scene example"
+      ]
+    },
+    {
+      "id": "duck",
+      "path": "assets/objects/duck.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_004_D.json words[1].image"
+      ]
+    },
+    {
+      "id": "door",
+      "path": "assets/objects/door.png",
+      "type": "object",
+      "used_by": [
+        "lessons/lesson_004_D.json words[2].image"
+      ]
     }
   ]
 }
